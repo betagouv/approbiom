@@ -248,6 +248,25 @@ describe('Concurrence', () => {
         expect(screen.queryByText('RCU Clair-Village')).toBeNull()
     })
 
+    it('shows only the ressources left with something retenu', () => {
+        renderConcurrence([
+            saintJunien,
+            {
+                ...saintJunien,
+                ressource: 'Bois bûche',
+                ressourceCode: '1B-BBU',
+                approvisionnements: [deHauteVienne],
+                tonnageTotal: 120,
+            },
+        ])
+        openProvenanceFilter()
+        check('Allemagne')
+
+        const table = within(screen.getByRole('table'))
+        expect(table.getByText('Plaquettes forestières')).toBeDefined()
+        expect(table.queryByText('Bois bûche')).toBeNull()
+    })
+
     // 87085 is Limoges, 87154 Saint-Junien. Rows are per ressource: one plan
     // can hold several.
     it('marks each commune the retained plans sit at, once', () => {

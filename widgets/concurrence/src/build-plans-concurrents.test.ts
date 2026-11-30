@@ -147,7 +147,7 @@ describe('buildPlansConcurrents', () => {
         expect(plans.map(({ plan }) => plan.id)).toEqual([1])
     })
 
-    it('keeps the ressources without retenu of a plan that has some', () => {
+    it('drops the ressources without retenu of a plan that has some', () => {
         const [plan] = buildPlansConcurrents(
             [
                 row(1, [approvisionnement({ dep: '17' })]),
@@ -160,22 +160,35 @@ describe('buildPlansConcurrents', () => {
             denominationBySiret
         )
 
-        expect(plan.ressources[1]).toMatchObject({
-            nom: 'Connexes de scierie',
-            provenancesRetenues: [],
-            fournisseursRetenus: [],
+        expect(plan.ressources.map(({ nom }) => nom)).toEqual([
+            'Plaquettes forestières',
+        ])
+    })
+
+    it('keeps a ressource whose only approvisionnement retenu weighs nothing', () => {
+        const [plan] = buildPlansConcurrents(
+            [row(1, [approvisionnement({ dep: '17', tonnageTotal: 0 })])],
+            provenance('17'),
+            denominationBySiret
+        )
+
+        expect(plan.ressources[0]).toMatchObject({
+            provenancesRetenues: ['17'],
             tonnageRetenu: 0,
-            tonnageTotal: 5800,
         })
     })
 
-    it('sums the tonnages of the plan over all of its ressources', () => {
+    it('sums the tonnages of the plan over the ressources it keeps', () => {
         const [plan] = buildPlansConcurrents(
             [
                 row(1, [
                     approvisionnement({ dep: '17', tonnageTotal: 2500 }),
                     approvisionnement({ dep: '16', tonnageTotal: 500 }),
                 ]),
+                row(1, [approvisionnement({ dep: '17', tonnageTotal: 1000 })], {
+                    ressource: 'Bois bûche',
+                    ressourceCode: '1B-BBU',
+                }),
                 row(1, [approvisionnement({ dep: '86', tonnageTotal: 5800 })], {
                     ressource: 'Connexes de scierie',
                     ressourceCode: '2B-CIB',
@@ -185,7 +198,7 @@ describe('buildPlansConcurrents', () => {
             denominationBySiret
         )
 
-        expect(plan).toMatchObject({ tonnageRetenu: 2500, tonnageTotal: 8800 })
+        expect(plan).toMatchObject({ tonnageRetenu: 3500, tonnageTotal: 4000 })
     })
 
     it('groups by plan id, not by name', () => {

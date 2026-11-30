@@ -26,9 +26,9 @@ const connexes: RessourceConcurrente = {
     nom: 'Connexes de scierie',
     code: '2B-CIB',
     famille: '2 Coproduits 1ère transfo Bois',
-    provenancesRetenues: [],
-    fournisseursRetenus: [],
-    tonnageRetenu: 0,
+    provenancesRetenues: ['86'],
+    fournisseursRetenus: ['Non renseigné'],
+    tonnageRetenu: 5800,
     tonnageTotal: 5800,
 }
 
@@ -113,7 +113,7 @@ describe('ConcurrenceTable', () => {
         expect(header.colSpan).toBe(3)
         expect(header.textContent).not.toContain('retenus')
         expect(tonnage.textContent?.replace(/\s/g, ' ')).toBe(
-            '6 500 retenus /sur 17 800'
+            '12 300 retenus /sur 17 800'
         )
         expect(tonnage.getAttribute('headers')?.split(' ')).toEqual([
             screen.getByRole('columnheader', { name: /^Tonnage/ }).id,

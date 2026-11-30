@@ -157,12 +157,14 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                 Le tableau regroupe les ressources par plan
                 d&apos;approvisionnement. Chaque plan est une ligne
                 d&apos;en-tête, avec son tonnage, suivie d&apos;une ligne par
-                ressource. Les approvisionnements retenus sont ceux dont la
-                provenance et le fournisseur figurent dans votre sélection. Pour
-                chaque ressource, les provenances et les fournisseurs sont ceux
+                ressource ayant au moins un approvisionnement retenu. Les
+                approvisionnements retenus sont ceux dont la provenance et le
+                fournisseur figurent dans votre sélection. Pour chaque
+                ressource, les provenances et les fournisseurs sont ceux
                 d&apos;au moins un approvisionnement retenu. Le tonnage donne le
-                tonnage retenu sur le tonnage total, en tonne de matière brute.
-                Le nom de l&apos;installation de chaque plan est un bouton qui
+                tonnage retenu sur le tonnage total, en tonne de matière brute ;
+                celui d&apos;un plan est la somme des ressources affichées. Le
+                nom de l&apos;installation de chaque plan est un bouton qui
                 replie ou déplie ses ressources.
             </p>
             <div className="fr-table__wrapper">

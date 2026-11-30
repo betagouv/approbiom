@@ -56,9 +56,10 @@ function labelsRetenus(
 }
 
 /**
- * Groups the (plan, ressource) rows by plan, keeping only the plans with at
- * least one approvisionnement retenu, and all of their ressources. Plans are
- * sorted by installation name, and carry the tonnages of their ressources.
+ * Groups the (plan, ressource) rows by plan, keeping only the ressources with
+ * at least one approvisionnement retenu, and the plans left with some. Plans
+ * are sorted by installation name, and carry the sum of the tonnages of the
+ * ressources kept.
  */
 export function buildPlansConcurrents(
     approvisionnementsByPlanAndRessource: readonly ConcurrenceRow[],
@@ -78,38 +79,37 @@ export function buildPlansConcurrents(
     }
 
     return [...rowsByPlan.values()]
-        .filter((rows) =>
-            rows.some((row) =>
-                row.approvisionnements.some(getIsApprovisionnementRetenu)
-            )
-        )
         .map((rows) => {
-            const ressources = rows.map((row): RessourceConcurrente => {
-                const retenus = row.approvisionnements.filter(
-                    getIsApprovisionnementRetenu
+            const ressources = rows
+                .filter((row) =>
+                    row.approvisionnements.some(getIsApprovisionnementRetenu)
                 )
+                .map((row): RessourceConcurrente => {
+                    const retenus = row.approvisionnements.filter(
+                        getIsApprovisionnementRetenu
+                    )
 
-                return {
-                    nom: row.ressource,
-                    code: row.ressourceCode,
-                    famille: row.ressourceFamille,
-                    provenancesRetenues: labelsRetenus(
-                        retenus,
-                        ({ provenance }) => getProvenanceLabel(provenance),
-                        byProvenance
-                    ),
-                    fournisseursRetenus: labelsRetenus(
-                        retenus,
-                        fournisseurLabel,
-                        byFournisseur
-                    ),
-                    tonnageRetenu: retenus.reduce(
-                        (sum, { tonnageTotal }) => sum + tonnageTotal,
-                        0
-                    ),
-                    tonnageTotal: row.tonnageTotal,
-                }
-            })
+                    return {
+                        nom: row.ressource,
+                        code: row.ressourceCode,
+                        famille: row.ressourceFamille,
+                        provenancesRetenues: labelsRetenus(
+                            retenus,
+                            ({ provenance }) => getProvenanceLabel(provenance),
+                            byProvenance
+                        ),
+                        fournisseursRetenus: labelsRetenus(
+                            retenus,
+                            fournisseurLabel,
+                            byFournisseur
+                        ),
+                        tonnageRetenu: retenus.reduce(
+                            (sum, { tonnageTotal }) => sum + tonnageTotal,
+                            0
+                        ),
+                        tonnageTotal: row.tonnageTotal,
+                    }
+                })
 
             return {
                 plan: rows[0].plan,
@@ -124,5 +124,6 @@ export function buildPlansConcurrents(
                 ),
             }
         })
+        .filter(({ ressources }) => ressources.length > 0)
         .toSorted(byInstallation)
 }
