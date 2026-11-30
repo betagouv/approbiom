@@ -319,4 +319,41 @@ describe('Concurrence', () => {
 
         expect(screen.queryByText('Pays étrangers')).toBeNull()
     })
+
+    it('resets every filter to how the screen opens', () => {
+        const isChecked = (name: string) =>
+            screen.getByRole<HTMLInputElement>('checkbox', { name }).checked
+        renderConcurrence([
+            saintJunien,
+            {
+                ...saintJunien,
+                plan: planLike({ id: 2, statut: 'en service' }),
+                ressource: 'Granulés',
+            },
+        ])
+        for (const filter of [
+            'Statut',
+            'Ressource',
+            'Provenance',
+            'Fournisseur',
+        ])
+            fireEvent.click(
+                screen.getByRole('button', { name: new RegExp(filter) })
+            )
+        check('en service')
+        check('Granulés')
+        check('87')
+        check('Scierie Picard')
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tout réinitialiser' })
+        )
+
+        expect(isChecked('projet')).toBe(true)
+        expect(isChecked('en service')).toBe(false)
+        expect(isChecked('Granulés')).toBe(false)
+        expect(isChecked('87')).toBe(false)
+        expect(isChecked('Scierie Picard')).toBe(false)
+        expect(ressourceCells().tonnage).toContain('200')
+    })
 })
