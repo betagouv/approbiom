@@ -85,14 +85,14 @@ describe('buildPlansConcurrents', () => {
             nom: 'Plaquettes forestières',
             code: '1A-PFA',
             famille: '1 Bois coupé',
-            provenances: { retenues: ['17', '79'], nonRetenues: [] },
-            fournisseurs: { retenus: ['Scierie Exemple'], nonRetenus: [] },
+            provenancesRetenues: ['17', '79'],
+            fournisseursRetenus: ['Scierie Exemple'],
             tonnageRetenu: 500,
             tonnageTotal: 500,
         })
     })
 
-    it('splits provenances, fournisseurs and tonnage between retenus and non retenus', () => {
+    it('keeps only the provenances and fournisseurs retenus, and the tonnage retenu over the total', () => {
         const [plan] = buildPlansConcurrents(
             [
                 row(1, [
@@ -109,11 +109,8 @@ describe('buildPlansConcurrents', () => {
         )
 
         expect(plan.ressources[0]).toMatchObject({
-            provenances: { retenues: ['17'], nonRetenues: ['16'] },
-            fournisseurs: {
-                retenus: ['Scierie Exemple'],
-                nonRetenus: ['Forêt Fictive'],
-            },
+            provenancesRetenues: ['17'],
+            fournisseursRetenus: ['Scierie Exemple'],
             tonnageRetenu: 2500,
             tonnageTotal: 3000,
         })
@@ -134,10 +131,7 @@ describe('buildPlansConcurrents', () => {
             denominationBySiret
         )
 
-        expect(plan.ressources[0].provenances).toEqual({
-            retenues: ['17'],
-            nonRetenues: [],
-        })
+        expect(plan.ressources[0].provenancesRetenues).toEqual(['17'])
     })
 
     it('drops a plan with no approvisionnement retenu', () => {
@@ -168,10 +162,30 @@ describe('buildPlansConcurrents', () => {
 
         expect(plan.ressources[1]).toMatchObject({
             nom: 'Connexes de scierie',
-            provenances: { retenues: [], nonRetenues: ['86'] },
+            provenancesRetenues: [],
+            fournisseursRetenus: [],
             tonnageRetenu: 0,
             tonnageTotal: 5800,
         })
+    })
+
+    it('sums the tonnages of the plan over all of its ressources', () => {
+        const [plan] = buildPlansConcurrents(
+            [
+                row(1, [
+                    approvisionnement({ dep: '17', tonnageTotal: 2500 }),
+                    approvisionnement({ dep: '16', tonnageTotal: 500 }),
+                ]),
+                row(1, [approvisionnement({ dep: '86', tonnageTotal: 5800 })], {
+                    ressource: 'Connexes de scierie',
+                    ressourceCode: '2B-CIB',
+                }),
+            ],
+            provenance('17'),
+            denominationBySiret
+        )
+
+        expect(plan).toMatchObject({ tonnageRetenu: 2500, tonnageTotal: 8800 })
     })
 
     it('groups by plan id, not by name', () => {
@@ -202,7 +216,7 @@ describe('buildPlansConcurrents', () => {
             denominationBySiret
         )
 
-        expect(plan.ressources[0].fournisseurs.retenus).toEqual([
+        expect(plan.ressources[0].fournisseursRetenus).toEqual([
             'Forêt Fictive',
             'Scierie Exemple',
             'Non renseigné',
@@ -228,7 +242,7 @@ describe('buildPlansConcurrents', () => {
             denominationBySiret
         )
 
-        expect(plan.ressources[0].provenances.retenues).toEqual([
+        expect(plan.ressources[0].provenancesRetenues).toEqual([
             '9',
             '79',
             'Espagne',
