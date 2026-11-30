@@ -30,34 +30,27 @@ const COLUMN_COUNT = 4
 /** Names the toggle of a plan whose installation Grist gives no name for. */
 const INSTALLATION_SANS_NOM = 'Installation sans nom'
 
-const RETENUS_LEGEND =
-    'Retenus : approvisionnements dont la provenance et le fournisseur figurent dans votre sélection'
+function Labels({ labels }: { labels: readonly string[] }) {
+    return (
+        labels.length > 0 && (
+            <p className="concurrence-table__line">{labels.join(', ')}</p>
+        )
+    )
+}
 
-function RetenusLines({
-    retenus,
-    nonRetenus,
+function Tonnages({
+    tonnageRetenu,
+    tonnageTotal,
 }: {
-    retenus: readonly string[]
-    nonRetenus: readonly string[]
+    tonnageRetenu: number
+    tonnageTotal: number
 }) {
     return (
         <>
-            {retenus.length > 0 && (
-                <p className="concurrence-table__line">
-                    <span className="concurrence-table__mention">
-                        Retenus :{' '}
-                    </span>
-                    {retenus.join(', ')}
-                </p>
-            )}
-            {nonRetenus.length > 0 && (
-                <p className="concurrence-table__line">
-                    <span className="concurrence-table__mention">
-                        Non retenus :{' '}
-                    </span>
-                    {nonRetenus.join(', ')}
-                </p>
-            )}
+            {formatNumber(tonnageRetenu)}{' '}
+            <span className="concurrence-table__mention">retenus</span>{' '}
+            <span aria-hidden="true">/</span>
+            <span className="fr-sr-only">sur</span> {formatNumber(tonnageTotal)}
         </>
     )
 }
@@ -158,23 +151,21 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                               ? '1 plan correspond à votre recherche'
                               : `${count} plans correspondent à votre recherche`}
                     </span>
-                    <span aria-hidden="true"> · </span>
-                    <span className="fr-sr-only">. </span>
-                    <span>{RETENUS_LEGEND}</span>
                 </p>
             </div>
             <p id={summaryId} className="fr-sr-only">
                 Le tableau regroupe les ressources par plan
                 d&apos;approvisionnement. Chaque plan est une ligne
-                d&apos;en-tête, suivie d&apos;une ligne par ressource. Les
+                d&apos;en-tête, avec son tonnage, suivie d&apos;une ligne par
+                ressource ayant au moins un approvisionnement retenu. Les
                 approvisionnements retenus sont ceux dont la provenance et le
                 fournisseur figurent dans votre sélection. Pour chaque
-                ressource, les provenances et les fournisseurs sont « retenus »
-                s&apos;ils figurent sur au moins un approvisionnement retenu, «
-                non retenus » sinon. Le tonnage donne le tonnage retenu sur le
-                tonnage total, en tonne de matière verte par an. Le nom de
-                l&apos;installation de chaque plan est un bouton qui replie ou
-                déplie ses ressources.
+                ressource, les provenances et les fournisseurs sont ceux
+                d&apos;au moins un approvisionnement retenu. Le tonnage donne le
+                tonnage retenu sur le tonnage total, en tonne de matière brute ;
+                celui d&apos;un plan est la somme des ressources affichées. Le
+                nom de l&apos;installation de chaque plan est un bouton qui
+                replie ou déplie ses ressources.
             </p>
             <div className="fr-table__wrapper">
                 {/* Focusable so keyboard users can scroll the rows between two
@@ -201,16 +192,14 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                     </th>
                                     <th
                                         id={columnIds.tonnage}
-                                        className="fr-col--md"
+                                        className="concurrence-table__tonnage-header"
                                     >
-                                        Tonnage{' '}
-                                        <span className="concurrence-table__unit">
-                                            (en tonne de matière verte par an)
-                                        </span>
+                                        Tonnage (en tonne de matière brute)
                                     </th>
                                 </tr>
                             </thead>
-                            {plansConcurrents.map(({ plan, ressources }) => {
+                            {plansConcurrents.map((planConcurrent) => {
+                                const { plan, ressources } = planConcurrent
                                 const planHeaderId = `${id}-plan-${plan.id}`
                                 const rowId = (index: number) =>
                                     `${planHeaderId}-row-${index}`
@@ -226,7 +215,7 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                 spreads over the whole cell. */}
                                             <th
                                                 id={planHeaderId}
-                                                colSpan={COLUMN_COUNT}
+                                                colSpan={COLUMN_COUNT - 1}
                                                 className="fr-enlarge-button"
                                             >
                                                 <div className="concurrence-table__plan-header">
@@ -302,6 +291,20 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                     )}
                                                 </div>
                                             </th>
+                                            {/* Its own cell, not in the plan header
+                                                read out for every ressource cell. */}
+                                            <td
+                                                headers={`${columnIds.tonnage} ${planHeaderId}`}
+                                            >
+                                                <Tonnages
+                                                    tonnageRetenu={
+                                                        planConcurrent.tonnageRetenu
+                                                    }
+                                                    tonnageTotal={
+                                                        planConcurrent.tonnageTotal
+                                                    }
+                                                />
+                                            </td>
                                         </tr>
                                         {ressources.map((ressource, index) => {
                                             const ressourceHeaderId = `${planHeaderId}-ressource-${index}`
@@ -332,16 +335,9 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                             columnIds.provenances
                                                         )}
                                                     >
-                                                        <RetenusLines
-                                                            retenus={
-                                                                ressource
-                                                                    .provenances
-                                                                    .retenues
-                                                            }
-                                                            nonRetenus={
-                                                                ressource
-                                                                    .provenances
-                                                                    .nonRetenues
+                                                        <Labels
+                                                            labels={
+                                                                ressource.provenancesRetenues
                                                             }
                                                         />
                                                     </td>
@@ -350,16 +346,9 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                             columnIds.fournisseurs
                                                         )}
                                                     >
-                                                        <RetenusLines
-                                                            retenus={
-                                                                ressource
-                                                                    .fournisseurs
-                                                                    .retenus
-                                                            }
-                                                            nonRetenus={
-                                                                ressource
-                                                                    .fournisseurs
-                                                                    .nonRetenus
+                                                        <Labels
+                                                            labels={
+                                                                ressource.fournisseursRetenus
                                                             }
                                                         />
                                                     </td>
@@ -368,21 +357,14 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                             columnIds.tonnage
                                                         )}
                                                     >
-                                                        {formatNumber(
-                                                            ressource.tonnageRetenu
-                                                        )}{' '}
-                                                        <span className="concurrence-table__mention">
-                                                            retenus
-                                                        </span>{' '}
-                                                        <span aria-hidden="true">
-                                                            /
-                                                        </span>
-                                                        <span className="fr-sr-only">
-                                                            sur
-                                                        </span>{' '}
-                                                        {formatNumber(
-                                                            ressource.tonnageTotal
-                                                        )}
+                                                        <Tonnages
+                                                            tonnageRetenu={
+                                                                ressource.tonnageRetenu
+                                                            }
+                                                            tonnageTotal={
+                                                                ressource.tonnageTotal
+                                                            }
+                                                        />
                                                     </td>
                                                 </tr>
                                             )

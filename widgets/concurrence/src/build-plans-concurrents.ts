@@ -15,8 +15,8 @@ export type RessourceConcurrente = {
     nom: Ressource['title']
     code: Ressource['code']
     famille: Ressource['famille']
-    provenances: { retenues: string[]; nonRetenues: string[] }
-    fournisseurs: { retenus: string[]; nonRetenus: string[] }
+    provenancesRetenues: string[]
+    fournisseursRetenus: string[]
     tonnageRetenu: number
     tonnageTotal: number
 }
@@ -24,6 +24,8 @@ export type RessourceConcurrente = {
 export type PlanConcurrent = {
     plan: PlanConcurrence
     ressources: RessourceConcurrente[]
+    tonnageRetenu: number
+    tonnageTotal: number
 }
 
 const byProvenance = (a: string, b: string) =>
@@ -42,30 +44,22 @@ const byFournisseur = (a: string, b: string) =>
     Number(a === FOURNISSEUR_NON_RENSEIGNE) -
         Number(b === FOURNISSEUR_NON_RENSEIGNE) || a.localeCompare(b, 'fr')
 
-/** Splits the labels between those of at least one retenu and the others. */
-function splitRetenus(
-    approvisionnements: readonly Approvisionnement[],
-    getIsApprovisionnementRetenu: GetIsApprovisionnementRetenu,
+/** The labels of at least one approvisionnement retenu, each named once. */
+function labelsRetenus(
+    approvisionnementsRetenus: readonly Approvisionnement[],
     labelOf: (approvisionnement: Approvisionnement) => string,
     compare: (a: string, b: string) => number
-): { retenus: string[]; nonRetenus: string[] } {
-    const retenus = new Set(
-        approvisionnements.filter(getIsApprovisionnementRetenu).map(labelOf)
+): string[] {
+    return [...new Set(approvisionnementsRetenus.map(labelOf))].toSorted(
+        compare
     )
-    const nonRetenus = new Set(
-        approvisionnements.map(labelOf).filter((label) => !retenus.has(label))
-    )
-
-    return {
-        retenus: [...retenus].toSorted(compare),
-        nonRetenus: [...nonRetenus].toSorted(compare),
-    }
 }
 
 /**
- * Groups the (plan, ressource) rows by plan, keeping only the plans with at
- * least one approvisionnement retenu, and all of their ressources. Plans are
- * sorted by installation name.
+ * Groups the (plan, ressource) rows by plan, keeping only the ressources with
+ * at least one approvisionnement retenu, and the plans left with some. Plans
+ * are sorted by installation name, and carry the sum of the tonnages of the
+ * ressources kept.
  */
 export function buildPlansConcurrents(
     approvisionnementsByPlanAndRessource: readonly ConcurrenceRow[],
@@ -85,44 +79,51 @@ export function buildPlansConcurrents(
     }
 
     return [...rowsByPlan.values()]
-        .filter((rows) =>
-            rows.some((row) =>
-                row.approvisionnements.some(getIsApprovisionnementRetenu)
-            )
-        )
-        .map((rows) => ({
-            plan: rows[0].plan,
-            ressources: rows.map((row) => {
-                const provenances = splitRetenus(
-                    row.approvisionnements,
-                    getIsApprovisionnementRetenu,
-                    ({ provenance }) => getProvenanceLabel(provenance),
-                    byProvenance
+        .map((rows) => {
+            const ressources = rows
+                .filter((row) =>
+                    row.approvisionnements.some(getIsApprovisionnementRetenu)
                 )
+                .map((row): RessourceConcurrente => {
+                    const retenus = row.approvisionnements.filter(
+                        getIsApprovisionnementRetenu
+                    )
 
-                return {
-                    nom: row.ressource,
-                    code: row.ressourceCode,
-                    famille: row.ressourceFamille,
-                    provenances: {
-                        retenues: provenances.retenus,
-                        nonRetenues: provenances.nonRetenus,
-                    },
-                    fournisseurs: splitRetenus(
-                        row.approvisionnements,
-                        getIsApprovisionnementRetenu,
-                        fournisseurLabel,
-                        byFournisseur
-                    ),
-                    tonnageRetenu: row.approvisionnements
-                        .filter(getIsApprovisionnementRetenu)
-                        .reduce(
+                    return {
+                        nom: row.ressource,
+                        code: row.ressourceCode,
+                        famille: row.ressourceFamille,
+                        provenancesRetenues: labelsRetenus(
+                            retenus,
+                            ({ provenance }) => getProvenanceLabel(provenance),
+                            byProvenance
+                        ),
+                        fournisseursRetenus: labelsRetenus(
+                            retenus,
+                            fournisseurLabel,
+                            byFournisseur
+                        ),
+                        tonnageRetenu: retenus.reduce(
                             (sum, { tonnageTotal }) => sum + tonnageTotal,
                             0
                         ),
-                    tonnageTotal: row.tonnageTotal,
-                }
-            }),
-        }))
+                        tonnageTotal: row.tonnageTotal,
+                    }
+                })
+
+            return {
+                plan: rows[0].plan,
+                ressources,
+                tonnageRetenu: ressources.reduce(
+                    (sum, { tonnageRetenu }) => sum + tonnageRetenu,
+                    0
+                ),
+                tonnageTotal: ressources.reduce(
+                    (sum, { tonnageTotal }) => sum + tonnageTotal,
+                    0
+                ),
+            }
+        })
+        .filter(({ ressources }) => ressources.length > 0)
         .toSorted(byInstallation)
 }

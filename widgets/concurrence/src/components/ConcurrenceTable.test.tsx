@@ -16,8 +16,8 @@ const plaquettes: RessourceConcurrente = {
     nom: 'Plaquettes forestières',
     code: '1A-PFA',
     famille: '1 Bois coupé',
-    provenances: { retenues: ['17', '79'], nonRetenues: ['16'] },
-    fournisseurs: { retenus: ['Scierie Exemple'], nonRetenus: [] },
+    provenancesRetenues: ['17', '79'],
+    fournisseursRetenus: ['Scierie Exemple'],
     tonnageRetenu: 6500,
     tonnageTotal: 12000,
 }
@@ -26,9 +26,9 @@ const connexes: RessourceConcurrente = {
     nom: 'Connexes de scierie',
     code: '2B-CIB',
     famille: '2 Coproduits 1ère transfo Bois',
-    provenances: { retenues: [], nonRetenues: ['86'] },
-    fournisseurs: { retenus: [], nonRetenus: ['Non renseigné'] },
-    tonnageRetenu: 0,
+    provenancesRetenues: ['86'],
+    fournisseursRetenus: ['Non renseigné'],
+    tonnageRetenu: 5800,
     tonnageTotal: 5800,
 }
 
@@ -43,6 +43,14 @@ const plan = (id: number, ressources: RessourceConcurrente[]) =>
             statut: 'projet',
         },
         ressources,
+        tonnageRetenu: ressources.reduce(
+            (sum, { tonnageRetenu }) => sum + tonnageRetenu,
+            0
+        ),
+        tonnageTotal: ressources.reduce(
+            (sum, { tonnageTotal }) => sum + tonnageTotal,
+            0
+        ),
     }) satisfies PlanConcurrent
 
 afterEach(() => {
@@ -52,7 +60,7 @@ afterEach(() => {
 })
 
 describe('ConcurrenceTable', () => {
-    it('counts the plans, and draws no total line', () => {
+    it('counts the plans, and draws no total row', () => {
         render(
             <ConcurrenceTable
                 plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
@@ -64,22 +72,16 @@ describe('ConcurrenceTable', () => {
                 name: "Plans d'approvisionnement concernés 2 plans correspondent à votre recherche",
             })
         ).toBeDefined()
-        expect(screen.queryByText(/Total/)).toBeNull()
+        expect(document.querySelector('tfoot')).toBeNull()
+        expect(screen.getAllByRole('row')).toHaveLength(1 + 2 * 2)
     })
 
-    it('explains « retenus » under the title, outside the table name', () => {
+    it('titles the tonnage column with its unit', () => {
         render(<ConcurrenceTable plansConcurrents={[plan(1, [plaquettes])]} />)
 
         expect(
-            screen.getByText(
-                'Retenus : approvisionnements dont la provenance et le fournisseur figurent dans votre sélection'
-            )
-        ).toBeDefined()
-        expect(
-            screen.getByRole('table', {
-                name: "Plans d'approvisionnement concernés 1 plan correspond à votre recherche",
-            })
-        ).toBeDefined()
+            screen.getByRole('columnheader', { name: /^Tonnage/ }).textContent
+        ).toBe('Tonnage (en tonne de matière brute)')
     })
 
     it('reads each plan as a group header, with its type, statut and département', () => {
@@ -89,14 +91,37 @@ describe('ConcurrenceTable', () => {
             .getByRole('button', { name: 'Chaufferie fictive 1 (création)' })
             .closest('th')
 
-        expect(header?.colSpan).toBe(4)
+        expect(header?.colSpan).toBe(3)
         expect(header?.className).toContain('fr-enlarge-button')
         expect(header?.textContent).toContain('création')
         expect(header?.textContent).toContain('Statut : projet')
         expect(header?.textContent).toContain('Charente-Maritime')
     })
 
-    it('shows retenus and non retenus, and the tonnage retenu over the total', () => {
+    it('shows the tonnage of each plan in its header row, under Tonnage', () => {
+        render(
+            <ConcurrenceTable
+                plansConcurrents={[plan(1, [plaquettes, connexes])]}
+            />
+        )
+
+        const header = screen
+            .getByRole('button', { name: 'Chaufferie fictive 1 (création)' })
+            .closest('th')!
+        const [tonnage] = within(header.closest('tr')!).getAllByRole('cell')
+
+        expect(header.colSpan).toBe(3)
+        expect(header.textContent).not.toContain('retenus')
+        expect(tonnage.textContent?.replace(/\s/g, ' ')).toBe(
+            '12 300 retenus /sur 17 800'
+        )
+        expect(tonnage.getAttribute('headers')?.split(' ')).toEqual([
+            screen.getByRole('columnheader', { name: /^Tonnage/ }).id,
+            header.id,
+        ])
+    })
+
+    it('lists only the retenus, unlabelled, and the tonnage retenu over the total', () => {
         render(<ConcurrenceTable plansConcurrents={[plan(1, [plaquettes])]} />)
 
         const cells = within(
@@ -105,11 +130,7 @@ describe('ConcurrenceTable', () => {
 
         expect(
             cells.map((cell) => cell.textContent?.replace(/\s/g, ' '))
-        ).toEqual([
-            'Retenus : 17, 79Non retenus : 16',
-            'Retenus : Scierie Exemple',
-            '6 500 retenus /sur 12 000',
-        ])
+        ).toEqual(['17, 79', 'Scierie Exemple', '6 500 retenus /sur 12 000'])
     })
 
     it('names the famille of each ressource after its name', () => {
@@ -132,7 +153,7 @@ describe('ConcurrenceTable', () => {
         )
 
         const cells = container.querySelectorAll('tbody td, tbody th[headers]')
-        expect(cells).toHaveLength(3 * 4)
+        expect(cells).toHaveLength(3 * 4 + 2)
 
         for (const cell of cells) {
             const ids = cell.getAttribute('headers')?.split(' ') ?? []

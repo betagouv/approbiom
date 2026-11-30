@@ -137,7 +137,7 @@ describe('Concurrence', () => {
     it('shows both kinds of provenance in the same cell', () => {
         renderConcurrence()
 
-        expect(ressourceCells().provenances).toBe('Retenus : 87, Allemagne')
+        expect(ressourceCells().provenances).toBe('87, Allemagne')
     })
 
     // The document stores Scierie Picard before Forst GmbH.
@@ -206,7 +206,7 @@ describe('Concurrence', () => {
             },
         ])
 
-        expect(ressourceCells().provenances).toBe('Retenus : 87, Allemagne')
+        expect(ressourceCells().provenances).toBe('87, Allemagne')
     })
 
     it('narrows the retained tonnage to a foreign provenance', () => {
@@ -215,8 +215,8 @@ describe('Concurrence', () => {
         check('Allemagne')
 
         expect(ressourceCells()).toEqual({
-            provenances: 'Retenus : AllemagneNon retenus : 87',
-            fournisseurs: 'Retenus : Forst GmbHNon retenus : Scierie Picard',
+            provenances: 'Allemagne',
+            fournisseurs: 'Forst GmbH',
             tonnage: '80 retenus /sur 200',
         })
     })
@@ -227,7 +227,7 @@ describe('Concurrence', () => {
         check('87')
 
         expect(ressourceCells()).toMatchObject({
-            provenances: 'Retenus : 87Non retenus : Allemagne',
+            provenances: '87',
             tonnage: '120 retenus /sur 200',
         })
     })
@@ -246,6 +246,25 @@ describe('Concurrence', () => {
 
         expect(screen.getByText('RC Saint Junien')).toBeDefined()
         expect(screen.queryByText('RCU Clair-Village')).toBeNull()
+    })
+
+    it('shows only the ressources left with something retenu', () => {
+        renderConcurrence([
+            saintJunien,
+            {
+                ...saintJunien,
+                ressource: 'Bois bûche',
+                ressourceCode: '1B-BBU',
+                approvisionnements: [deHauteVienne],
+                tonnageTotal: 120,
+            },
+        ])
+        openProvenanceFilter()
+        check('Allemagne')
+
+        const table = within(screen.getByRole('table'))
+        expect(table.getByText('Plaquettes forestières')).toBeDefined()
+        expect(table.queryByText('Bois bûche')).toBeNull()
     })
 
     // 87085 is Limoges, 87154 Saint-Junien. Rows are per ressource: one plan
