@@ -439,7 +439,7 @@ describe('App', () => {
         expect(appelOf('Chaufferie des Prés')).toBe('—')
     })
 
-    it('shows the commune de situation of each plan, with its code INSEE', async () => {
+    it('shows the commune de l’installation of each plan, with its code INSEE', async () => {
         render(
             <App
                 {...fakePorts({
@@ -454,12 +454,12 @@ describe('App', () => {
             />
         )
         await screen.findByRole('columnheader', {
-            name: /Commune de situation/,
+            name: /Commune de l’installation/,
         })
         const communeColumn = screen
             .getAllByRole('columnheader')
             .findIndex((header) =>
-                header.textContent?.startsWith('Commune de situation')
+                header.textContent?.startsWith('Commune de l’installation')
             )
         const communeOf = (nom: string) => {
             const row = screen

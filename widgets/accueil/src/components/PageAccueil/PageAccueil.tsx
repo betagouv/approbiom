@@ -92,7 +92,7 @@ function getColumns(
         },
         {
             id: 'commune-de-situation',
-            header: 'Commune de situation',
+            header: 'Commune de l’installation',
             render: (plan) =>
                 getCommuneDeSituationLabel(plan, getCommuneNom) ?? '—',
             sortBy: (plan) =>
