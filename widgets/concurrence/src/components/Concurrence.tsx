@@ -37,6 +37,10 @@ type Props = {
 
 const byLabel = (a: string, b: string) => a.localeCompare(b, 'fr')
 
+const INITIAL_PLAN_STATUT: PlanDApprovisionnement['statut'][] = [
+    PLAN_STATUT_PROJECT,
+]
+
 export default function Concurrence({
     approvisionnementsByPlanAndRessource,
     departementsByRegion,
@@ -48,9 +52,15 @@ export default function Concurrence({
     const [ressource, setRessource] = useState<string[]>([])
     const [provenances, setProvenances] = useState<string[]>([])
     const [fournisseurs, setFournisseurs] = useState<Entreprise['siret'][]>([])
-    const [planStatut, setPlanStatut] = useState<
-        PlanDApprovisionnement['statut'][]
-    >([PLAN_STATUT_PROJECT])
+    const [planStatut, setPlanStatut] =
+        useState<PlanDApprovisionnement['statut'][]>(INITIAL_PLAN_STATUT)
+
+    const resetFilters = () => {
+        setRessource([])
+        setProvenances([])
+        setFournisseurs([])
+        setPlanStatut(INITIAL_PLAN_STATUT)
+    }
 
     const ressourceOptions = getOptions(
         approvisionnementsByPlanAndRessource,
@@ -208,6 +218,13 @@ export default function Concurrence({
                         searchable
                     />
                 </div>
+                <button
+                    type="button"
+                    className="fr-btn fr-btn--tertiary-no-outline fr-btn--icon-left fr-icon-refresh-line"
+                    onClick={resetFilters}
+                >
+                    Tout réinitialiser
+                </button>
             </div>
             <div className="concurrence__results">
                 <div className="concurrence__table">
