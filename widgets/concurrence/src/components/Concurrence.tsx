@@ -220,7 +220,7 @@ export default function Concurrence({
                 </div>
                 <button
                     type="button"
-                    className="fr-btn fr-btn--tertiary-no-outline fr-btn--icon-left fr-icon-refresh-line"
+                    className="fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-refresh-line"
                     onClick={resetFilters}
                 >
                     Tout réinitialiser
