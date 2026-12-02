@@ -32,10 +32,10 @@ L'environnement de développement lance en local, avec Docker, la même image Gr
 
 Pré-requis : installer Docker ou Docker Desktop.
 
-1. Créer le fichier `dev/.env` à partir du modèle, puis l'adapter :
+1. Créer le fichier `.env` à la racine à partir du modèle, puis l'adapter :
 
 ```bash
-cp dev/.env.example dev/.env
+cp .env.example .env
 ```
 
 2. Lancer Grist et le serveur de widgets :
