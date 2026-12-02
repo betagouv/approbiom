@@ -36,7 +36,11 @@ function widgetDevUrls() {
 }
 
 function devCustomPrintUrls() {
-    const { GRIST_DEV_URL } = loadEnv('dev', 'dev', 'GRIST_')
+    const { GRIST_DEV_URL } = loadEnv(
+        'dev',
+        fileURLToPath(new URL('.', import.meta.url)),
+        'GRIST_'
+    )
     return {
         name: 'custom-print-urls',
         apply: 'serve',

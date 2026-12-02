@@ -1,5 +1,5 @@
 # Env
-dev/.env
+.env
 
 # Logs
 logs

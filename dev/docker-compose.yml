@@ -5,8 +5,8 @@ services:
         ports:
             - '127.0.0.1:8484:8484' # localhost only: no boot key nor sandbox in dev
         environment:
-            GRIST_SESSION_SECRET: ${GRIST_SESSION_SECRET:?Définir GRIST_SESSION_SECRET dans dev/.env}
-            GRIST_DEFAULT_EMAIL: ${GRIST_DEFAULT_EMAIL:?Définir GRIST_DEFAULT_EMAIL dans dev/.env}
+            GRIST_SESSION_SECRET: ${GRIST_SESSION_SECRET:?Définir GRIST_SESSION_SECRET dans .env}
+            GRIST_DEFAULT_EMAIL: ${GRIST_DEFAULT_EMAIL:?Définir GRIST_DEFAULT_EMAIL dans .env}
             APP_HOME_URL: ${GRIST_DEV_URL}
             GRIST_WIDGET_LIST_URL: http://widgets/manifest.dev.json
             GRIST_SANDBOX_FLAVOR: ${GRIST_SANDBOX_FLAVOR:-gvisor}
