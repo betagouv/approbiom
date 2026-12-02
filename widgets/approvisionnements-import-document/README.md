@@ -40,7 +40,7 @@ Aucune action de vérification supplémentaire en dehors de ce custom widget ne 
 
 ### Tests E2E
 
-Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "editeur".
+Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "éditeur".
 
 #### Parcours
 
