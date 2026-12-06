@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import { AUTH_FILE } from './e2e/auth'
 
-// Read from ".env" file.
-process.loadEnvFile()
+// Read from ".env.e2e" file.
+process.loadEnvFile('.env.e2e')
 
 export default defineConfig({
-    testDir: './widgets',
     testMatch: '**/*.e2e.ts',
     // Run all tests in parallel.
     fullyParallel: true,
@@ -13,19 +13,23 @@ export default defineConfig({
     globalTimeout: 60 * 60 * 1000,
 
     // Reporter to use
-    reporter: 'html',
+    reporter: [['html', { open: 'never' }]],
 
     use: {
         // Base URL to use in actions like `await page.goto('/')`.
-        baseURL: process.env.GRIST_DEV_URL,
-
+        baseURL: `${process.env.GRIST_DEV_URL}/o/docs`,
         trace: 'retain-on-failure',
     },
-    // Configure projects for major browsers.
+
     projects: [
+        { name: 'setup', testMatch: 'e2e/grist.setup.ts' },
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
+            use: {
+                ...devices['Desktop Chrome'], // Use prepared auth state.
+                storageState: AUTH_FILE,
+            },
+            dependencies: ['setup'],
         },
     ],
     webServer: {

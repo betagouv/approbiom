@@ -43,7 +43,8 @@
         "scripts",
         "vite.config.js",
         "eslint.config.js",
-        "playwright.config.ts"
+        "playwright.config.ts",
+        "e2e"
     ],
     "exclude": ["node_modules", "dist"]
 }

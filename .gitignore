@@ -26,7 +26,8 @@ dist-ssr
 *.sln
 *.sw?
 
-
 # Tests E2E Playwright
 test-results/
 playwright-report/
+e2e/.auth/
+e2e/*.grist

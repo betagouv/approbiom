@@ -1,8 +1,16 @@
-import { test, expect } from '@playwright/test'
+import { expect, test } from 'e2e/fixtures'
 
-test('test', async ({ page }) => {
-    await page.goto('/')
+const IMPORT_PAGE_ID = 118
+const DEV_WIDGET_URL =
+    'http://localhost:5173/approvisionnements-import-document/'
 
-    // Expect a title "to contain" a substring.
-    await expect(page).toHaveTitle(/Playwright/)
+test('le widget d’import s’affiche', async ({ page, gristDoc }) => {
+    await page.goto(`/doc/${gristDoc}/p/${IMPORT_PAGE_ID}`)
+
+    const widget = page.frameLocator(`iframe[src^="${DEV_WIDGET_URL}"]`)
+    await expect(
+        widget.getByRole('heading', {
+            name: 'Importer des approvisionnements depuis un document',
+        })
+    ).toBeVisible()
 })
