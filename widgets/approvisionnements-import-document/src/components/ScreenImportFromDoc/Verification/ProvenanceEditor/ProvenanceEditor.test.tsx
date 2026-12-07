@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PAYS_ETRANGER } from '@shared/core/domain/value-objects/provenance'
+import type { ProvenanceRepartition } from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import ProvenanceEditor from './ProvenanceEditor'
 
-function renderEditor() {
+function renderEditor(repartition: Partial<ProvenanceRepartition> = {}) {
     const onChange = vi.fn()
     render(
         <ProvenanceEditor
@@ -12,6 +13,7 @@ function renderEditor() {
                     source: PAYS_ETRANGER,
                     provenance: 'Espagne',
                     percentage: 60,
+                    ...repartition,
                 },
             ]}
             tonnage={22056}
@@ -56,7 +58,65 @@ describe('ProvenanceEditor', () => {
         fireEvent.blur(tonnageField())
 
         expect(onChange).toHaveBeenCalledWith([
-            { source: PAYS_ETRANGER, provenance: 'Espagne', percentage: 50 },
+            {
+                source: PAYS_ETRANGER,
+                provenance: 'Espagne',
+                percentage: 50,
+                hypothese: false,
+                commentaire: '',
+            },
         ])
+    })
+
+    it('marks a provenance as a hypothesis', () => {
+        const onChange = renderEditor()
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Hypothèse sur la provenance 1',
+            })
+        )
+
+        expect(onChange).toHaveBeenCalledWith([
+            expect.objectContaining({ hypothese: true }),
+        ])
+        expect(
+            screen.getByText('Hypothèse de provenance, à confirmer')
+        ).toBeTruthy()
+    })
+
+    it('shows the comment field only once asked for', () => {
+        const onChange = renderEditor()
+        const commentaire = () =>
+            screen.queryByRole('textbox', {
+                name: /Commentaire sur la provenance 1/,
+            })
+        expect(commentaire()).toBeNull()
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Ajouter un commentaire sur la provenance 1',
+            })
+        )
+        fireEvent.change(commentaire()!, { target: { value: 'À confirmer' } })
+
+        expect(onChange).toHaveBeenLastCalledWith([
+            expect.objectContaining({ commentaire: 'À confirmer' }),
+        ])
+    })
+
+    it('shows the comment field of an already commented provenance', () => {
+        renderEditor({ hypothese: true, commentaire: 'À confirmer' })
+
+        expect(
+            screen.getByRole<HTMLTextAreaElement>('textbox', {
+                name: /Commentaire sur la provenance 1/,
+            }).value
+        ).toBe('À confirmer')
+        expect(
+            screen.getByRole<HTMLInputElement>('checkbox', {
+                name: 'Hypothèse sur la provenance 1',
+            }).checked
+        ).toBe(true)
     })
 })

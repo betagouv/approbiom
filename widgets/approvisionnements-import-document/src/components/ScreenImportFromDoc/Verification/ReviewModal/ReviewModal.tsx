@@ -29,7 +29,10 @@ const sameDistribution = (
         (repartition, index) =>
             repartition.source === b[index].source &&
             repartition.provenance === b[index].provenance &&
-            repartition.percentage === b[index].percentage
+            repartition.percentage === b[index].percentage &&
+            (repartition.hypothese ?? false) ===
+                (b[index].hypothese ?? false) &&
+            (repartition.commentaire ?? '') === (b[index].commentaire ?? '')
     )
 
 export type ReviewModalProps = Referentiels & {

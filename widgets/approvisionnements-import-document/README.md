@@ -115,7 +115,7 @@ Extraire et transformer les données d'un document (aujourd'hui BCIB/BCIAT) join
 2. Sélectionner un document Ademe dont toutes les lignes sont reconnues
 3. Cliquer sur Extraire les données
 4. Sur la première ligne, marquer la première provenance comme hypothèse, lui ajouter un commentaire, puis cliquer sur Modifier
-5. Activer l'interrupteur « Non vérifiée » de chaque ligne
+5. Activer l'interrupteur « Non vérifiée » de la deuxième ligne
 6. Cliquer sur Importer les lignes, puis confirmer
 
 **Résultat attendu**

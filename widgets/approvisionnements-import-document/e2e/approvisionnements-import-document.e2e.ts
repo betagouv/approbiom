@@ -374,8 +374,11 @@ test.describe(
                 await saveLine(widget)
             })
 
-            await test.step("5. Activer l'interrupteur « Non vérifiée » de chaque ligne", async () => {
-                await verifyFirstUnverifiedLine(widget)
+            // Saving the first line already verified it.
+            await test.step("5. Activer l'interrupteur « Non vérifiée » de la deuxième ligne", async () => {
+                await expect(
+                    widget.getByText('1 sur 2 vérifiées')
+                ).toBeVisible()
                 await verifyFirstUnverifiedLine(widget)
                 await expect(
                     widget.getByText('2 sur 2 vérifiées')
