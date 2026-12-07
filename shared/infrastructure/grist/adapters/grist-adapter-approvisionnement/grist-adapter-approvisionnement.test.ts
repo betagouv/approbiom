@@ -118,7 +118,7 @@ describe('createGristApprovisionnementPort', () => {
                 [1, '87'],
                 [1, '87'],
             ]),
-            Hypothese: [true, false],
+            Hypothese: [true, 0],
             Commentaire: ['À confirmer', ''],
         })
 
@@ -130,6 +130,14 @@ describe('createGristApprovisionnementPort', () => {
             { hypothese: true, commentaire: 'À confirmer' },
             { hypothese: false, commentaire: '' },
         ])
+    })
+
+    it('reads a hypothesis Grist gives as 1', async () => {
+        mockGrist({ ...drawnFrom([[1, '87']]), Hypothese: [1] })
+
+        const [{ hypothese }] = await createGristApprovisionnementPort().list()
+
+        expect(hypothese).toBe(true)
     })
 
     it('reads a fournisseur left empty as undefined', async () => {

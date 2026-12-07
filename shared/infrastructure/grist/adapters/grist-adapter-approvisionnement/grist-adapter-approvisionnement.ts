@@ -1,6 +1,7 @@
 import type { ApprovisionnementPort } from '@shared/core/application/ports/approvisionnement'
 import { gristReady } from '../../helpers/grist-ready'
 import {
+    asBoolean,
     asNumber,
     asString,
     byRowId,
@@ -65,7 +66,7 @@ export function createGristApprovisionnementPort(): ApprovisionnementPort {
                 fournisseur: fournisseurSiret(entrepriseById, row.Fournisseur),
                 tonnageTotal: asNumber(row.Total_en_tMv_an_) ?? 0,
                 source: sourceFile(attachments, row.Source),
-                hypothese: row.Hypothese === true,
+                hypothese: asBoolean(row.Hypothese),
                 commentaire: asString(row.Commentaire),
             }))
         },

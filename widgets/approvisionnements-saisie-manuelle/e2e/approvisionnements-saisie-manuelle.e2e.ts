@@ -26,18 +26,22 @@ test.describe(
             const widget = widgets.saisieManuelle
             const dialog = widget.getByRole('dialog')
             const hypotheseSwitch = dialog.getByRole('checkbox', {
-                name: 'Hypothèse',
+                name: 'Hypothèse sur la provenance',
             })
             const hypotheseBadge = widget
                 .getByRole('cell')
                 .getByText('Hypothèse', { exact: true })
-            const approvisionnements = async () => {
+            // The approvisionnement this journey creates, found by its tonnage.
+            const created = async () => {
                 if (!baseURL) throw new Error('baseURL is not set.')
-                return fetchRecords(
+                const records = await fetchRecords(
                     { request, baseURL },
                     gristDoc,
                     'Approvisionnement'
                 )
+                return records.find(
+                    ({ fields }) => fields.Total_en_tMv_an_ === 400
+                )?.fields
             }
 
             await page.goto(
@@ -74,7 +78,9 @@ test.describe(
             await test.step("3. Activer l'interrupteur « Hypothèse », cliquer sur « Ajouter un commentaire », puis écrire un commentaire", async () => {
                 // Clicks the label: the DSFR toggle's label covers its input.
                 await dialog
-                    .locator('label', { hasText: /^Hypothèse$/ })
+                    .locator('label', {
+                        hasText: 'Hypothèse sur la provenance',
+                    })
                     .click()
                 await expect(hypotheseSwitch).toBeChecked()
                 await dialog
@@ -94,8 +100,7 @@ test.describe(
 
             await test.step('Résultat attendu : la ligne affiche un badge « Hypothèse » ; dans Grist, « Hypothèse » est coché et le commentaire est enregistré.', async () => {
                 await expect(hypotheseBadge).toBeVisible()
-                const [record] = await approvisionnements()
-                expect(record.fields).toMatchObject({
+                expect(await created()).toMatchObject({
                     Hypothese: true,
                     Commentaire: COMMENTAIRE,
                 })
@@ -108,7 +113,9 @@ test.describe(
                     dialog.getByRole('textbox', { name: /Commentaire/ })
                 ).toHaveValue(COMMENTAIRE)
                 await dialog
-                    .locator('label', { hasText: /^Hypothèse$/ })
+                    .locator('label', {
+                        hasText: 'Hypothèse sur la provenance',
+                    })
                     .click()
                 await dialog
                     .getByRole('button', { name: 'Enregistrer' })
@@ -118,12 +125,10 @@ test.describe(
 
             await test.step('Résultat attendu : le badge « Hypothèse » disparaît et le commentaire est conservé.', async () => {
                 await expect(hypotheseBadge).toBeHidden()
-                await expect
-                    .poll(async () => (await approvisionnements())[0]?.fields)
-                    .toMatchObject({
-                        Hypothese: false,
-                        Commentaire: COMMENTAIRE,
-                    })
+                await expect.poll(created).toMatchObject({
+                    Hypothese: false,
+                    Commentaire: COMMENTAIRE,
+                })
             })
         })
     }

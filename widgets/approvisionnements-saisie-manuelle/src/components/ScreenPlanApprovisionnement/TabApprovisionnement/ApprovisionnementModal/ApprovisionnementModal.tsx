@@ -182,7 +182,14 @@ export default function ApprovisionnementModal({
                         />
                         <div className="approvisionnement-modal__hypothese">
                             <Toggle
-                                label="Hypothèse"
+                                label={
+                                    <>
+                                        Hypothèse{' '}
+                                        <span className="fr-sr-only">
+                                            sur la provenance
+                                        </span>
+                                    </>
+                                }
                                 labelLeft
                                 checked={form.hypothese}
                                 onChange={(hypothese) => set({ hypothese })}

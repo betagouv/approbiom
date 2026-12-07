@@ -275,7 +275,9 @@ describe('TabApprovisionnement', () => {
                 within(dialog()).queryByRole('textbox', { name: /Commentaire/ })
             ).toBeNull()
             fireEvent.click(
-                within(dialog()).getByRole('checkbox', { name: 'Hypothèse' })
+                within(dialog()).getByRole('checkbox', {
+                    name: 'Hypothèse sur la provenance',
+                })
             )
             expect(
                 within(dialog()).getByText('La provenance est une hypothèse.')
@@ -320,7 +322,7 @@ describe('TabApprovisionnement', () => {
             expect(commentaire()?.value).toBe('À confirmer')
             expect(
                 within(dialog()).getByRole<HTMLInputElement>('checkbox', {
-                    name: 'Hypothèse',
+                    name: 'Hypothèse sur la provenance',
                 }).checked
             ).toBe(true)
 

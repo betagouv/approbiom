@@ -14,7 +14,7 @@ The structure is the tables, columns, column types, column formulas, pages conte
 
 1. **Change made in production.** As soon as the technical team changes the structure of the Approbiom production document on Grist, report this change on the template on the `main` branch ([re-export it](#how-to-update-the-approbiom-template-document) or apply the same change).
 2. **Change made in the code.** When a feature needs a new structure (for example, a new column), apply it to `e2e/template-approbiom.grist` and list it under "Changes to report in production" in `e2e/template-approbiom-version.md`.
-3. **Production release.** At each production release, **before deploying the widgets**, diff the template in the code with the production document, and report the differences on Grist by hand: a widget that writes a column missing in production fails. Then remove the reported changes from `e2e/template-approbiom-version.md`.
+3. **Production release.** At each production release, **before deploying the widgets**, diff the template in the code with the production document, and report the differences on Grist by hand: a widget that reads or writes a column missing in production fails. Then remove the reported changes from `e2e/template-approbiom-version.md`.
 
 Before re-exporting the template from production, check that "Changes to report in production" is empty: otherwise these changes would be lost, and must be applied again to the new template.
 
