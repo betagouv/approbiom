@@ -45,3 +45,10 @@
     display: flex;
     justify-content: flex-end;
 }
+
+.tab-approvisionnement__provenance {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}

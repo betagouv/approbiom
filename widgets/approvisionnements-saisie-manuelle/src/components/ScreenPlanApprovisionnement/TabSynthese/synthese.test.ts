@@ -12,6 +12,7 @@ const row = (
     fournisseur,
     ressource: '1A-PFA · Plaquettes forestières',
     provenance,
+    hypothese: false,
     tonnage,
     source: null,
     duplicate: null,

@@ -15,13 +15,39 @@
     gap: 0.5rem;
 }
 
-.provenance-editor__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 9rem 14rem auto;
-    gap: 0.5rem;
-    align-items: end;
+.provenance-editor__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--border-default-grey);
+}
+
+.provenance-editor__row {
+    display: grid;
+    /* Wide enough for the Provenance label and the Hypothèse switch beside it. */
+    grid-template-columns: minmax(12rem, 1fr) 9rem 14rem auto;
+    gap: 0.5rem;
+    align-items: end;
+}
+
+/* The switch sits on the line of the Provenance label, so that it reads as part of that field. */
+.provenance-editor__provenance {
+    position: relative;
+}
+
+.provenance-editor__hypothese {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+.provenance-editor__hypothese .fr-toggle {
+    padding: 0;
+}
+
+.provenance-editor__hypothese .fr-toggle__label {
+    font-size: 0.75rem;
 }
 
 .provenance-editor__row .fr-select-group,
@@ -29,12 +55,14 @@
     margin-bottom: 0;
 }
 
-.provenance-editor__row .fr-label {
+.provenance-editor__row .fr-label,
+.provenance-editor__comment .fr-label {
     font-size: 0.75rem;
 }
 
 .provenance-editor__row .fr-select,
-.provenance-editor__row .fr-input {
+.provenance-editor__row .fr-input,
+.provenance-editor__comment .fr-input {
     margin-top: 0.125rem;
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;

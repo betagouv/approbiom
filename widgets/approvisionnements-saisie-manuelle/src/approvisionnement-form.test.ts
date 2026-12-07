@@ -43,6 +43,8 @@ describe('toForm', () => {
             ressource: '1A-PFA',
             provenance: 'Département français|19',
             tonnage: '1200,5',
+            hypothese: false,
+            commentaire: '',
         })
     })
 
@@ -72,6 +74,23 @@ describe('toEditableFields', () => {
             ressource,
             provenance,
             tonnageTotal,
+            hypothese: false,
+            commentaire: '',
+        })
+    })
+
+    it('keeps the hypothesis and the comment of the approvisionnement', () => {
+        const fields = toEditableFields(
+            toForm({
+                ...APPROVISIONNEMENT,
+                hypothese: true,
+                commentaire: 'À confirmer',
+            })
+        )
+
+        expect(fields).toMatchObject({
+            hypothese: true,
+            commentaire: 'À confirmer',
         })
     })
 

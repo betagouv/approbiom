@@ -92,5 +92,7 @@ export function toApprovisionnements(
         tonnageTotal: (line.read.tonnage * repartition.percentage) / 100,
         additionalDataFromDocument: line.read.additionalData,
         source,
+        hypothese: repartition.hypothese ?? false,
+        commentaire: repartition.commentaire ?? '',
     }))
 }

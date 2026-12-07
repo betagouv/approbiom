@@ -8,6 +8,7 @@ import { useId, useState } from 'react'
 import Alert from '@shared/react/ui/components/Alert'
 import Modal from '@shared/react/ui/components/Modal'
 import Select, { type SelectItem } from '@shared/react/ui/components/Select'
+import Toggle from '@shared/react/ui/components/Toggle'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import {
@@ -51,8 +52,11 @@ export default function ApprovisionnementModal({
     findEntrepriseBySiret,
 }: ApprovisionnementModalProps) {
     const tonnageId = useId()
+    const commentaireId = useId()
     const [form, setForm] = useState(initial)
     const [tonnageTouched, setTonnageTouched] = useState(false)
+    // Once shown, the field stays, even when its comment is erased.
+    const [commentOpened, setCommentOpened] = useState(false)
     const [saving, setSaving] = useState(false)
     const [failed, setFailed] = useState(false)
 
@@ -167,14 +171,36 @@ export default function ApprovisionnementModal({
                     département de l&apos;installation.
                 </Alert>
                 <div className="approvisionnement-modal__row">
-                    <Select
-                        label="Provenance"
-                        description="Obligatoire"
-                        placeholder="Choisir une provenance"
-                        options={provenanceOptions}
-                        value={form.provenance}
-                        onChange={(provenance) => set({ provenance })}
-                    />
+                    <div className="approvisionnement-modal__provenance">
+                        <Select
+                            label="Provenance"
+                            description="Obligatoire"
+                            placeholder="Choisir une provenance"
+                            options={provenanceOptions}
+                            value={form.provenance}
+                            onChange={(provenance) => set({ provenance })}
+                        />
+                        <div className="approvisionnement-modal__hypothese">
+                            <Toggle
+                                label={
+                                    <>
+                                        Hypothèse{' '}
+                                        <span className="fr-sr-only">
+                                            sur la provenance
+                                        </span>
+                                    </>
+                                }
+                                labelLeft
+                                checked={form.hypothese}
+                                onChange={(hypothese) => set({ hypothese })}
+                            />
+                        </div>
+                        {form.hypothese && (
+                            <p className="fr-message fr-message--info fr-m-0">
+                                La provenance est une hypothèse.
+                            </p>
+                        )}
+                    </div>
                     <div
                         className={`fr-input-group${tonnageInvalid ? ' fr-input-group--error' : ''}`}
                     >
@@ -209,6 +235,40 @@ export default function ApprovisionnementModal({
                         )}
                     </div>
                 </div>
+
+                {commentOpened || form.commentaire ? (
+                    <div className="fr-input-group fr-mb-0">
+                        <label className="fr-label" htmlFor={commentaireId}>
+                            Commentaire
+                            <span className="fr-hint-text">
+                                Indications sur l&apos;approvisionnement :
+                                hypothèses, fiabilité des données…
+                            </span>
+                        </label>
+                        <textarea
+                            id={commentaireId}
+                            className="fr-input"
+                            rows={2}
+                            // Only when just asked for: not when editing a commented approvisionnement.
+                            autoFocus={commentOpened}
+                            value={form.commentaire}
+                            onChange={(event) => {
+                                setCommentOpened(true)
+                                set({ commentaire: event.target.value })
+                            }}
+                        />
+                    </div>
+                ) : (
+                    <div>
+                        <button
+                            type="button"
+                            className="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-btn--icon-left fr-icon-add-line"
+                            onClick={() => setCommentOpened(true)}
+                        >
+                            Ajouter un commentaire
+                        </button>
+                    </div>
+                )}
 
                 {missing.length > 0 && (
                     <p className="fr-text--sm fr-m-0 approvisionnement-modal__mention">

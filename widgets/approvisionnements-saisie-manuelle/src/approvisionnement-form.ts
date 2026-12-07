@@ -11,11 +11,18 @@ export type ApprovisionnementForm = {
     ressource: string | null
     provenance: string | null
     tonnage: string
+    hypothese: boolean
+    commentaire: string
 }
 
 export type EditableFields = Pick<
     Approvisionnement,
-    'fournisseur' | 'ressource' | 'provenance' | 'tonnageTotal'
+    | 'fournisseur'
+    | 'ressource'
+    | 'provenance'
+    | 'tonnageTotal'
+    | 'hypothese'
+    | 'commentaire'
 >
 
 export const provenanceKey = (provenance: Provenance) =>
@@ -45,8 +52,14 @@ const NUMBER = new Intl.NumberFormat('fr-FR', {
 export function toForm(
     approvisionnement: Approvisionnement
 ): ApprovisionnementForm {
-    const { fournisseur, ressource, provenance, tonnageTotal } =
-        approvisionnement
+    const {
+        fournisseur,
+        ressource,
+        provenance,
+        tonnageTotal,
+        hypothese,
+        commentaire,
+    } = approvisionnement
 
     return {
         fournisseur,
@@ -56,6 +69,8 @@ export function toForm(
                 ? null
                 : provenanceKey(provenance),
         tonnage: NUMBER.format(tonnageTotal),
+        hypothese: hypothese ?? false,
+        commentaire: commentaire ?? '',
     }
 }
 
@@ -64,6 +79,8 @@ export const EMPTY_FORM: ApprovisionnementForm = {
     ressource: null,
     provenance: null,
     tonnage: '',
+    hypothese: false,
+    commentaire: '',
 }
 
 export function toEditableFields(
@@ -82,5 +99,7 @@ export function toEditableFields(
         ressource: form.ressource,
         provenance: toProvenance(form.provenance),
         tonnageTotal,
+        hypothese: form.hypothese,
+        commentaire: form.commentaire,
     }
 }

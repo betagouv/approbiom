@@ -90,4 +90,36 @@ Extraire et transformer les données d'un document (aujourd'hui BCIB/BCIAT) join
 
 - les données d'approvisionnements ont bien été ajoutées dans la table Approvisionnement.
 
+##### L'hypothèse et le commentaire d'une provenance sont enregistrés dans la ligne.
+
+**Actions**
+
+1. Sélectionner le plan "Chaufferie Hôpital de Valbois"
+2. Sélectionner un document Ademe dont toutes les lignes sont reconnues
+3. Cliquer sur Extraire les données
+4. Cliquer sur Voir/Modifier de la première ligne
+5. Activer l'interrupteur « Hypothèse » de la première provenance
+6. Cliquer sur Ajouter un commentaire de la première provenance, puis écrire le commentaire
+7. Cliquer sur Modifier
+8. Cliquer à nouveau sur Voir/Modifier de la première ligne
+
+**Résultat attendu**
+
+- la première provenance est toujours une hypothèse et son commentaire s'affiche ; la deuxième provenance n'a ni hypothèse ni commentaire.
+
+##### L'hypothèse et le commentaire d'une provenance sont importés dans la table Approvisionnement.
+
+**Actions**
+
+1. Sélectionner le plan "Chaufferie Hôpital de Valbois"
+2. Sélectionner un document Ademe dont toutes les lignes sont reconnues
+3. Cliquer sur Extraire les données
+4. Sur la première ligne, marquer la première provenance comme hypothèse, lui ajouter un commentaire, puis cliquer sur Modifier
+5. Activer l'interrupteur « Non vérifiée » de la deuxième ligne
+6. Cliquer sur Importer les lignes, puis confirmer
+
+**Résultat attendu**
+
+- seul l'approvisionnement de la première provenance est une hypothèse et porte le commentaire.
+
 <!-- e2e-journeys:end -->

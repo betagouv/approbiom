@@ -175,6 +175,19 @@ describe('TabApprovisionnement', () => {
         ).toBeTruthy()
     })
 
+    it('marks a provenance that is a hypothesis with a badge', () => {
+        renderTab([
+            approvisionnement(1, '19'),
+            { ...approvisionnement(2, '87'), hypothese: true },
+        ])
+
+        const badges = screen.getAllByText('Hypothèse')
+        expect(badges).toHaveLength(1)
+        expect(badges[0].closest('tr')?.textContent).toContain(
+            'Haute-Vienne (87)'
+        )
+    })
+
     describe('dupliquer', () => {
         it('creates a copy at once, leaving the approvisionnement as it is', async () => {
             const onDuplicate = vi.fn(() => Promise.resolve())
@@ -248,7 +261,74 @@ describe('TabApprovisionnement', () => {
                 ressource: '1A-PFA',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
                 tonnageTotal: 900,
+                hypothese: false,
+                commentaire: '',
             })
+        })
+
+        it('saves the hypothesis and the comment', async () => {
+            const onUpdate = vi.fn(() => Promise.resolve())
+            renderTab([approvisionnement(1, '19')], { onUpdate })
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+            expect(
+                within(dialog()).queryByRole('textbox', { name: /Commentaire/ })
+            ).toBeNull()
+            fireEvent.click(
+                within(dialog()).getByRole('checkbox', {
+                    name: 'Hypothèse sur la provenance',
+                })
+            )
+            expect(
+                within(dialog()).getByText('La provenance est une hypothèse.')
+            ).toBeTruthy()
+            fireEvent.click(
+                within(dialog()).getByRole('button', {
+                    name: 'Ajouter un commentaire',
+                })
+            )
+            fireEvent.change(
+                within(dialog()).getByRole('textbox', { name: /Commentaire/ }),
+                { target: { value: 'À confirmer' } }
+            )
+            fireEvent.click(
+                within(dialog()).getByRole('button', { name: 'Enregistrer' })
+            )
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(onUpdate).toHaveBeenCalledWith(
+                1,
+                expect.objectContaining({
+                    hypothese: true,
+                    commentaire: 'À confirmer',
+                })
+            )
+        })
+
+        it('shows the comment of a commented approvisionnement, even once erased', () => {
+            renderTab([
+                {
+                    ...approvisionnement(1, '19'),
+                    hypothese: true,
+                    commentaire: 'À confirmer',
+                },
+            ])
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+            const commentaire = () =>
+                within(dialog()).queryByRole<HTMLTextAreaElement>('textbox', {
+                    name: /Commentaire/,
+                })
+            expect(commentaire()?.value).toBe('À confirmer')
+            expect(
+                within(dialog()).getByRole<HTMLInputElement>('checkbox', {
+                    name: 'Hypothèse sur la provenance',
+                }).checked
+            ).toBe(true)
+
+            fireEvent.change(commentaire()!, { target: { value: '' } })
+
+            expect(commentaire()).not.toBeNull()
         })
 
         it('stays open and says so when the save fails', async () => {

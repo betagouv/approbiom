@@ -55,7 +55,20 @@ const DATA_COLUMNS: readonly Column<ApprovisionnementRow>[] = [
             ),
     },
     { id: 'ressource', header: 'Ressource', render: (row) => row.ressource },
-    { id: 'provenance', header: 'Provenance', render: (row) => row.provenance },
+    {
+        id: 'provenance',
+        header: 'Provenance',
+        render: ({ provenance, hypothese }) => (
+            <div className="tab-approvisionnement__provenance">
+                {provenance}
+                {hypothese && (
+                    <Badge size="sm" status="warning">
+                        Hypothèse
+                    </Badge>
+                )}
+            </div>
+        ),
+    },
     {
         id: 'tonnage',
         header: (
@@ -190,7 +203,14 @@ export default function TabApprovisionnement({
         )
         if (!original) return
 
-        const { fournisseur, ressource, provenance, tonnageTotal } = original
+        const {
+            fournisseur,
+            ressource,
+            provenance,
+            tonnageTotal,
+            hypothese,
+            commentaire,
+        } = original
         setDuplicatingId(id)
         setDuplicateFailed(false)
         try {
@@ -199,6 +219,8 @@ export default function TabApprovisionnement({
                 ressource,
                 provenance,
                 tonnageTotal,
+                hypothese,
+                commentaire,
             })
         } catch {
             setDuplicateFailed(true)

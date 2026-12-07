@@ -5,6 +5,7 @@ import '@gouvfr/dsfr/dist/utility/icons/icons-system/icons-system.main.min.css'
 
 import { useId, useState } from 'react'
 import Select, { type SelectItem } from '@shared/react/ui/components/Select'
+import Toggle from '@shared/react/ui/components/Toggle'
 import type { DepartementsByRegion } from '@shared/core/application/ports/referentiel-geo'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import {
@@ -57,6 +58,9 @@ export default function ProvenanceEditor({
     )
     const [nextKey, setNextKey] = useState(distribution.length)
     const [draft, setDraft] = useState<Draft | null>(null)
+    const [openedComments, setOpenedComments] = useState<ReadonlySet<number>>(
+        () => new Set()
+    )
 
     const options: SelectItem<string>[] = [
         ...departementsByRegion.map(({ region, departements }) => ({
@@ -84,11 +88,21 @@ export default function ProvenanceEditor({
     function commit(next: Row[]) {
         setRows(next)
         onChange(
-            next.map(({ source, provenance, percentage }) => ({
-                source,
-                provenance,
-                percentage,
-            }))
+            next.map(
+                ({
+                    source,
+                    provenance,
+                    percentage,
+                    hypothese,
+                    commentaire,
+                }) => ({
+                    source,
+                    provenance,
+                    percentage,
+                    hypothese: hypothese ?? false,
+                    commentaire: commentaire ?? '',
+                })
+            )
         )
     }
 
@@ -147,79 +161,173 @@ export default function ProvenanceEditor({
                     {rows.map((row, index) => {
                         const percentageId = `${id}-${row.key}-percentage`
                         const tonnageId = `${id}-${row.key}-tonnage`
+                        const commentaireId = `${id}-${row.key}-commentaire`
+                        const ofProvenance = (
+                            <span className="fr-sr-only">
+                                sur la provenance {index + 1}
+                            </span>
+                        )
+                        const commentOpened = openedComments.has(row.key)
 
                         return (
                             <li
                                 key={row.key}
-                                className="provenance-editor__row"
+                                className="provenance-editor__item"
                             >
-                                <Select
-                                    label="Provenance"
-                                    placeholder="Choisir"
-                                    options={options}
-                                    value={keyOf(row)}
-                                    onChange={(key) =>
-                                        commit(update(row.key, fromKey(key)))
-                                    }
-                                />
-                                <div className="fr-input-group provenance-editor__number">
-                                    <label
-                                        className="fr-label"
-                                        htmlFor={percentageId}
-                                    >
-                                        Répartition (%)
-                                    </label>
-                                    <input
-                                        id={percentageId}
-                                        className="fr-input"
-                                        inputMode="decimal"
-                                        value={valueOf(row, 'percentage')}
-                                        onChange={(event) =>
-                                            type(
-                                                row,
-                                                'percentage',
-                                                event.target.value
+                                <div className="provenance-editor__row">
+                                    <div className="provenance-editor__provenance">
+                                        <Select
+                                            label="Provenance"
+                                            placeholder="Choisir"
+                                            options={options}
+                                            value={keyOf(row)}
+                                            onChange={(key) =>
+                                                commit(
+                                                    update(
+                                                        row.key,
+                                                        fromKey(key)
+                                                    )
+                                                )
+                                            }
+                                        />
+                                        <div className="provenance-editor__hypothese">
+                                            <Toggle
+                                                label={
+                                                    <>
+                                                        Hypothèse {ofProvenance}
+                                                    </>
+                                                }
+                                                labelLeft
+                                                checked={row.hypothese ?? false}
+                                                onChange={(hypothese) =>
+                                                    commit(
+                                                        update(row.key, {
+                                                            hypothese,
+                                                        })
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="fr-input-group provenance-editor__number">
+                                        <label
+                                            className="fr-label"
+                                            htmlFor={percentageId}
+                                        >
+                                            Répartition (%)
+                                        </label>
+                                        <input
+                                            id={percentageId}
+                                            className="fr-input"
+                                            inputMode="decimal"
+                                            value={valueOf(row, 'percentage')}
+                                            onChange={(event) =>
+                                                type(
+                                                    row,
+                                                    'percentage',
+                                                    event.target.value
+                                                )
+                                            }
+                                            onBlur={leave}
+                                        />
+                                    </div>
+                                    <div className="fr-input-group provenance-editor__number">
+                                        <label
+                                            className="fr-label"
+                                            htmlFor={tonnageId}
+                                        >
+                                            Tonnage (t MV/an)
+                                        </label>
+                                        <input
+                                            id={tonnageId}
+                                            className="fr-input"
+                                            inputMode="decimal"
+                                            value={valueOf(row, 'tonnage')}
+                                            onChange={(event) =>
+                                                type(
+                                                    row,
+                                                    'tonnage',
+                                                    event.target.value
+                                                )
+                                            }
+                                            onBlur={leave}
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-delete-line"
+                                        title={`Supprimer la provenance ${index + 1}`}
+                                        onClick={() =>
+                                            commit(
+                                                rows.filter(
+                                                    ({ key }) => key !== row.key
+                                                )
                                             )
                                         }
-                                        onBlur={leave}
-                                    />
-                                </div>
-                                <div className="fr-input-group provenance-editor__number">
-                                    <label
-                                        className="fr-label"
-                                        htmlFor={tonnageId}
                                     >
-                                        Tonnage (t MV/an)
-                                    </label>
-                                    <input
-                                        id={tonnageId}
-                                        className="fr-input"
-                                        inputMode="decimal"
-                                        value={valueOf(row, 'tonnage')}
-                                        onChange={(event) =>
-                                            type(
-                                                row,
-                                                'tonnage',
-                                                event.target.value
-                                            )
-                                        }
-                                        onBlur={leave}
-                                    />
+                                        Supprimer la provenance {index + 1}
+                                    </button>
                                 </div>
-                                <button
-                                    type="button"
-                                    className="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-delete-line"
-                                    title={`Supprimer la provenance ${index + 1}`}
-                                    onClick={() =>
-                                        commit(
-                                            rows.filter(
-                                                ({ key }) => key !== row.key
-                                            )
-                                        )
-                                    }
-                                >
-                                    Supprimer la provenance {index + 1}
-                                </button>
+                                {row.hypothese && (
+                                    <p className="fr-message fr-message--info fr-m-0">
+                                        La provenance est une hypothèse.
+                                    </p>
+                                )}
+                                {commentOpened || row.commentaire ? (
+                                    <div className="fr-input-group fr-mb-0 provenance-editor__comment">
+                                        <label
+                                            className="fr-label"
+                                            htmlFor={commentaireId}
+                                        >
+                                            Commentaire {ofProvenance}
+                                            <span className="fr-hint-text">
+                                                Indications sur
+                                                l&apos;approvisionnement :
+                                                hypothèses, fiabilité des
+                                                données…
+                                            </span>
+                                        </label>
+                                        <textarea
+                                            id={commentaireId}
+                                            className="fr-input"
+                                            rows={2}
+                                            // Only when just asked for: not when reopening a commented line.
+                                            autoFocus={commentOpened}
+                                            value={row.commentaire ?? ''}
+                                            onChange={(event) => {
+                                                // Keeps the field shown once its comment is erased.
+                                                setOpenedComments(
+                                                    new Set(openedComments).add(
+                                                        row.key
+                                                    )
+                                                )
+                                                commit(
+                                                    update(row.key, {
+                                                        commentaire:
+                                                            event.target.value,
+                                                    })
+                                                )
+                                            }}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <button
+                                            type="button"
+                                            className="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-btn--icon-left fr-icon-add-line"
+                                            onClick={() =>
+                                                setOpenedComments(
+                                                    new Set(openedComments).add(
+                                                        row.key
+                                                    )
+                                                )
+                                            }
+                                        >
+                                            Ajouter un commentaire{' '}
+                                            {ofProvenance}
+                                        </button>
+                                    </div>
+                                )}
                             </li>
                         )
                     })}
@@ -253,7 +361,7 @@ export default function ProvenanceEditor({
                         {formatNumber(tonnageOf(totalPercentage))} t MV/an
                     </p>
                     {not100 && (
-                        <p className="fr-message fr-message--warning fr-m-0">
+                        <p className="fr-message fr-message--info fr-m-0">
                             La répartition ne fait pas 100 %.
                         </p>
                     )}

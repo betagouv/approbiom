@@ -65,6 +65,8 @@ function drawnFrom(
         Fournisseur: cells.map(() => 1),
         Total_en_tMv_an_: cells.map(() => 120),
         Source: cells.map(() => 0),
+        Hypothese: cells.map(() => false),
+        Commentaire: cells.map(() => ''),
     }
 }
 
@@ -108,6 +110,34 @@ describe('createGristApprovisionnementPort', () => {
         )
 
         expect(sources).toEqual([20, undefined])
+    })
+
+    it('reads the hypothesis and the comment of each approvisionnement', async () => {
+        mockGrist({
+            ...drawnFrom([
+                [1, '87'],
+                [1, '87'],
+            ]),
+            Hypothese: [true, 0],
+            Commentaire: ['À confirmer', ''],
+        })
+
+        const read = (await createGristApprovisionnementPort().list()).map(
+            ({ hypothese, commentaire }) => ({ hypothese, commentaire })
+        )
+
+        expect(read).toEqual([
+            { hypothese: true, commentaire: 'À confirmer' },
+            { hypothese: false, commentaire: '' },
+        ])
+    })
+
+    it('reads a hypothesis Grist gives as 1', async () => {
+        mockGrist({ ...drawnFrom([[1, '87']]), Hypothese: [1] })
+
+        const [{ hypothese }] = await createGristApprovisionnementPort().list()
+
+        expect(hypothese).toBe(true)
     })
 
     it('reads a fournisseur left empty as undefined', async () => {
@@ -299,6 +329,8 @@ describe('createGristApprovisionnementPort().create', () => {
                 tonnageTotal: 700,
                 additionalDataFromDocument: 'PCI: 2,8',
                 source: 20,
+                hypothese: true,
+                commentaire: 'À confirmer',
             },
             {
                 planDApprovisionnement: 160,
@@ -320,6 +352,8 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 700,
                     Donnees_additionnelles_provenant_du_document: 'PCI: 2,8',
                     Source: 4,
+                    Hypothese: true,
+                    Commentaire: 'À confirmer',
                 },
             },
             {

@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+
 export type ToggleProps = {
-    label: string
+    // A node, so that a visually hidden part can tell several toggles apart.
+    label: ReactNode
     description?: string
     checked: boolean
     onChange: (checked: boolean) => void
