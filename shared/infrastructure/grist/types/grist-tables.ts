@@ -51,6 +51,8 @@ export const COLUMNS = {
         'Fournisseur',
         'Total_en_tMv_an_',
         'Source',
+        'Hypothese',
+        'Commentaire',
     ],
     totalByPlanAndRessource: TOTAL_COLUMNS,
     totalByRegionOuPays: [

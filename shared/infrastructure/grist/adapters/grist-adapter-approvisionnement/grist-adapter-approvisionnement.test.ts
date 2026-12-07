@@ -65,6 +65,8 @@ function drawnFrom(
         Fournisseur: cells.map(() => 1),
         Total_en_tMv_an_: cells.map(() => 120),
         Source: cells.map(() => 0),
+        Hypothese: cells.map(() => false),
+        Commentaire: cells.map(() => ''),
     }
 }
 
@@ -110,7 +112,27 @@ describe('createGristApprovisionnementPort', () => {
         expect(sources).toEqual([20, undefined])
     })
 
-    it('reads a fournisseur left empty as undefined', async () => {
+    it('reads the hypothesis and the comment of each approvisionnement', async () => {
+        mockGrist({
+            ...drawnFrom([
+                [1, '87'],
+                [1, '87'],
+            ]),
+            Hypothese: [true, false],
+            Commentaire: ['À confirmer', ''],
+        })
+
+        const read = (await createGristApprovisionnementPort().list()).map(
+            ({ hypothese, commentaire }) => ({ hypothese, commentaire })
+        )
+
+        expect(read).toEqual([
+            { hypothese: true, commentaire: 'À confirmer' },
+            { hypothese: false, commentaire: '' },
+        ])
+    })
+
+        it('reads a fournisseur left empty as undefined', async () => {
         mockGrist({
             ...drawnFrom([
                 [1, '87'],
