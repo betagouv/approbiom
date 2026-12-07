@@ -1,6 +1,6 @@
 import { extractRows } from './helpers'
 import type { MatchReferences } from '@shared/core/application/ports/document-extractor-approvisionnement'
-import { matchFournisseur } from './match-fournisseur'
+import { matchFournisseurEntreprise } from './match-fournisseur'
 import { matchRessource } from './match-ressource'
 import { loadReferenceData } from './transform-provenance/reference-data'
 import { transformProvenance } from './transform-provenance/transform-provenance'
@@ -20,7 +20,10 @@ export async function importRows(
                 read.rawProvenance,
                 reference
             ),
-            matchedFournisseur: matchFournisseur(read.supplier, entreprises),
+            matchedFournisseur: matchFournisseurEntreprise(
+                read.supplier,
+                entreprises
+            ),
             matchedRessource: matchRessource(read.resource, ressources),
         },
     }))
