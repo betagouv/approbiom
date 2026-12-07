@@ -8,6 +8,11 @@ import {
     duplicatedKeys,
     type Approvisionnement,
 } from './approvisionnement'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    SANS_SIRET,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const approvisionnement = (
     id: number,
@@ -15,7 +20,7 @@ const approvisionnement = (
 ): Approvisionnement => ({
     id,
     planDApprovisionnement: 1,
-    fournisseur: '00000000000001',
+    fournisseur: fournisseurEntreprise('00000000000001'),
     ressource: '1A-PFA',
     provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
     tonnageTotal: 100,
@@ -35,7 +40,9 @@ describe('duplicatedKeys', () => {
         expect(
             duplicatedKeys([
                 approvisionnement(1),
-                approvisionnement(2, { fournisseur: '00000000000002' }),
+                approvisionnement(2, {
+                    fournisseur: fournisseurEntreprise('00000000000002'),
+                }),
             ]).size
         ).toBe(0)
     })
@@ -60,5 +67,45 @@ describe('duplicatedKeys', () => {
                 }),
             ]).size
         ).toBe(0)
+    })
+
+    it('finds two fournisseurs sans SIRET of the same dénomination, once trimmed', () => {
+        expect(
+            duplicatedKeys([
+                approvisionnement(1, {
+                    fournisseur: fournisseurSansSiret('Holzwerk Fiktiv'),
+                }),
+                approvisionnement(2, {
+                    fournisseur: {
+                        type: SANS_SIRET,
+                        denomination: ' Holzwerk Fiktiv ',
+                    },
+                }),
+            ]).size
+        ).toBe(1)
+    })
+
+    it('tells two dénominations apart by their case', () => {
+        expect(
+            duplicatedKeys([
+                approvisionnement(1, {
+                    fournisseur: fournisseurSansSiret('Holzwerk Fiktiv'),
+                }),
+                approvisionnement(2, {
+                    fournisseur: fournisseurSansSiret('holzwerk fiktiv'),
+                }),
+            ]).size
+        ).toBe(0)
+    })
+
+    it('counts a blank dénomination as no fournisseur', () => {
+        expect(
+            duplicatedKeys([
+                approvisionnement(1, {
+                    fournisseur: { type: SANS_SIRET, denomination: '  ' },
+                }),
+                approvisionnement(2, { fournisseur: undefined }),
+            ]).size
+        ).toBe(1)
     })
 })
