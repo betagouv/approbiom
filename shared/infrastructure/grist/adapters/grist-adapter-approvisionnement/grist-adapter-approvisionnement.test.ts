@@ -6,6 +6,10 @@ import {
 import type { ColumnMajorTable } from '../../helpers/grist-helpers'
 import { COLUMNS, TABLE } from '../../types/grist-tables'
 import { createGristApprovisionnementPort } from './grist-adapter-approvisionnement'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const REFERENCED_TABLES: Record<string, ColumnMajorTable> = {
     [TABLE.metaRessource]: {
@@ -63,6 +67,7 @@ function drawnFrom(
         Departement_de_provenance: cells.map(([departement]) => departement),
         Provenance: cells.map(([, provenance]) => provenance),
         Fournisseur: cells.map(() => 1),
+        Denomination_entreprise_sans_siret: cells.map(() => ''),
         Total_en_tMv_an_: cells.map(() => 120),
         Source: cells.map(() => 0),
         Hypothese: cells.map(() => false),
@@ -153,7 +158,36 @@ describe('createGristApprovisionnementPort', () => {
             await createGristApprovisionnementPort().list()
         ).map(({ fournisseur }) => fournisseur)
 
-        expect(fournisseurs).toEqual(['11111111111111', undefined])
+        expect(fournisseurs).toEqual([
+            fournisseurEntreprise('11111111111111'),
+            undefined,
+        ])
+    })
+
+    it('reads a fournisseur sans SIRET off its dénomination', async () => {
+        mockGrist({
+            ...drawnFrom([
+                [1, '87'],
+                [1, '87'],
+                [1, '87'],
+            ]),
+            Fournisseur: [0, 0, 1],
+            Denomination_entreprise_sans_siret: [
+                '  Holzwerk Fiktiv GmbH ',
+                '   ',
+                'Ignorée',
+            ],
+        })
+
+        const fournisseurs = (
+            await createGristApprovisionnementPort().list()
+        ).map(({ fournisseur }) => fournisseur)
+
+        expect(fournisseurs).toEqual([
+            fournisseurSansSiret('Holzwerk Fiktiv GmbH'),
+            undefined,
+            fournisseurEntreprise('11111111111111'),
+        ])
     })
 
     it('reads a provenance inside France off the département Ref', async () => {
@@ -323,7 +357,7 @@ describe('createGristApprovisionnementPort().create', () => {
         await createGristApprovisionnementPort().create([
             {
                 planDApprovisionnement: 160,
-                fournisseur: '11111111111111',
+                fournisseur: fournisseurEntreprise('11111111111111'),
                 ressource: 'PF',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '2A' },
                 tonnageTotal: 700,
@@ -334,7 +368,7 @@ describe('createGristApprovisionnementPort().create', () => {
             },
             {
                 planDApprovisionnement: 160,
-                fournisseur: '11111111111111',
+                fournisseur: fournisseurEntreprise('11111111111111'),
                 ressource: 'PF',
                 provenance: { source: PAYS_ETRANGER, libelle: 'Espagne' },
                 tonnageTotal: 300,
@@ -346,6 +380,7 @@ describe('createGristApprovisionnementPort().create', () => {
                 fields: {
                     Plan_d_approvisionnement: 160,
                     Fournisseur: 1,
+                    Denomination_entreprise_sans_siret: '',
                     Ressource: 1,
                     Departement_de_provenance: 2,
                     Pays_de_provenance: 'France',
@@ -360,6 +395,7 @@ describe('createGristApprovisionnementPort().create', () => {
                 fields: {
                     Plan_d_approvisionnement: 160,
                     Fournisseur: 1,
+                    Denomination_entreprise_sans_siret: '',
                     Ressource: 1,
                     Departement_de_provenance: 0,
                     Pays_de_provenance: 'Espagne',
@@ -405,6 +441,7 @@ describe('createGristApprovisionnementPort().create', () => {
                 fields: {
                     Plan_d_approvisionnement: 160,
                     Fournisseur: 0,
+                    Denomination_entreprise_sans_siret: '',
                     Ressource: 1,
                     Departement_de_provenance: 1,
                     Pays_de_provenance: 'France',
@@ -448,7 +485,7 @@ describe('createGristApprovisionnementPort().update', () => {
         const update = mockGristForUpdate()
 
         await createGristApprovisionnementPort().update(12, {
-            fournisseur: '11111111111111',
+            fournisseur: fournisseurEntreprise('11111111111111'),
             ressource: 'PF',
             provenance: { source: DEPARTEMENT_FRANCAIS, code: '2A' },
             tonnageTotal: 450,
@@ -458,6 +495,7 @@ describe('createGristApprovisionnementPort().update', () => {
             id: 12,
             fields: {
                 Fournisseur: 1,
+                Denomination_entreprise_sans_siret: '',
                 Ressource: 1,
                 Departement_de_provenance: 2,
                 Pays_de_provenance: 'France',
@@ -504,11 +542,47 @@ describe('createGristApprovisionnementPort().update', () => {
 
         expect(update).toHaveBeenCalledWith({
             id: 12,
-            fields: { Fournisseur: 0 },
+            fields: { Fournisseur: 0, Denomination_entreprise_sans_siret: '' },
+        })
+    })
+
+    it('writes a fournisseur sans SIRET as its dénomination, without a Ref', async () => {
+        const update = mockGristForUpdate()
+
+        await createGristApprovisionnementPort().update(12, {
+            fournisseur: {
+                type: 'sans-siret',
+                denomination: ' Holzwerk Fiktiv ',
+            },
+        })
+
+        expect(update).toHaveBeenCalledWith({
+            id: 12,
+            fields: {
+                Fournisseur: 0,
+                Denomination_entreprise_sans_siret: 'Holzwerk Fiktiv',
+            },
+        })
+    })
+
+    it('writes a blank dénomination as a fournisseur non renseigné', async () => {
+        const update = mockGristForUpdate()
+
+        await createGristApprovisionnementPort().update(12, {
+            fournisseur: { type: 'sans-siret', denomination: '   ' },
+        })
+
+        expect(update).toHaveBeenCalledWith({
+            id: 12,
+            fields: { Fournisseur: 0, Denomination_entreprise_sans_siret: '' },
         })
     })
     it.each([
-        ['fournisseur', { fournisseur: '99999999999999' }, /Entreprise/],
+        [
+            'fournisseur',
+            { fournisseur: fournisseurEntreprise('99999999999999') },
+            /Entreprise/,
+        ],
         ['ressource', { ressource: 'XX' }, /Meta_Ressource/],
         [
             'département',

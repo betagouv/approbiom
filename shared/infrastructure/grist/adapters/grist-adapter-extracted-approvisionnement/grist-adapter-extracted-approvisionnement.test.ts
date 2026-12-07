@@ -6,6 +6,7 @@ import {
     NON_VERIFIEE,
     VERIFIEE,
 } from '@shared/core/domain/value-objects/extracted-approvisionnement-controle'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const TABLES: Record<string, ColumnMajorTable> = {
     [TABLE.entreprise]: {
@@ -57,15 +58,34 @@ describe('createGristExtractedApprovisionnementAdapter().update', () => {
         const update = mockGrist()
 
         await createGristExtractedApprovisionnementAdapter().update(5, {
+            matchedFournisseur: fournisseurEntreprise('00000000000002'),
+        })
+
+        expect(update).toHaveBeenCalledWith({
+            id: 5,
+            fields: {
+                Fournisseur: 2,
+                Denomination_entreprise_sans_siret: '',
+            },
+        })
+    })
+
+    it('keeps the dénomination of a fournisseur sans SIRET, without a Ref', async () => {
+        const update = mockGrist()
+
+        await createGristExtractedApprovisionnementAdapter().update(5, {
             matchedFournisseur: {
-                denomination: 'COOPERATIVE FICTIVE DES FORETS',
-                siret: '00000000000002',
+                type: 'sans-siret',
+                denomination: ' Holzwerk Fiktiv GmbH ',
             },
         })
 
         expect(update).toHaveBeenCalledWith({
             id: 5,
-            fields: { Fournisseur: 2 },
+            fields: {
+                Fournisseur: 0,
+                Denomination_entreprise_sans_siret: 'Holzwerk Fiktiv GmbH',
+            },
         })
     })
 
@@ -94,7 +114,7 @@ describe('createGristExtractedApprovisionnementAdapter().update', () => {
 
         expect(update).toHaveBeenCalledWith({
             id: 5,
-            fields: { Fournisseur: 0 },
+            fields: { Fournisseur: 0, Denomination_entreprise_sans_siret: '' },
         })
     })
 
@@ -149,7 +169,11 @@ describe('createGristExtractedApprovisionnementAdapter().update, controle', () =
 
         expect(update).toHaveBeenCalledWith({
             id: 5,
-            fields: { Fournisseur: 0, Controle: NON_VERIFIEE },
+            fields: {
+                Fournisseur: 0,
+                Denomination_entreprise_sans_siret: '',
+                Controle: NON_VERIFIEE,
+            },
         })
     })
 })

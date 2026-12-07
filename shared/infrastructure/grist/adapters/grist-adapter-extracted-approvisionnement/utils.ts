@@ -5,6 +5,13 @@ import type {
     MatchedRessource,
 } from '@shared/core/domain/entities/extracted-approvisionnement'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import {
+    ENTREPRISE,
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    normalizeFournisseur,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import type { Ressource } from '@shared/core/domain/value-objects/ressource'
 import {
     CONTROLES,
@@ -53,6 +60,9 @@ export function toExtractedApprovisionnementRow(
             row.Document_donnees_additionnelles
         ),
         Fournisseur: asNumber(row.Fournisseur) ?? 0,
+        Denomination_entreprise_sans_siret: asString(
+            row.Denomination_entreprise_sans_siret
+        ),
         Ressource: asNumber(row.Ressource) ?? 0,
         Repartition_par_provenance: asString(row.Repartition_par_provenance),
     }
@@ -75,9 +85,15 @@ function parseProvenance({
 export function toExtractedApprovisionnement(
     row: ExtractedApprovisionnementColumn,
     document: string,
-    fournisseur: Entreprise | undefined,
+    siret: Entreprise['siret'] | undefined,
     ressource: MatchedRessource | undefined
 ): ExtractedApprovisionnement {
+    // The Ref wins over the dénomination, which only names a fournisseur sans SIRET.
+    const fournisseur =
+        siret === undefined
+            ? fournisseurSansSiret(row.Denomination_entreprise_sans_siret)
+            : fournisseurEntreprise(siret)
+
     return {
         id: row.id,
         controle: toControle(row.Controle),
@@ -100,10 +116,23 @@ export function toExtractedApprovisionnement(
 }
 
 // Grist writes a Ref pointing at nothing as 0.
-const fournisseurId = (
-    fournisseur: Entreprise | null,
+function fournisseurFields(
+    fournisseur: Fournisseur | null,
     { entrepriseIdBySiret }: References
-) => (fournisseur ? (entrepriseIdBySiret.get(fournisseur.siret) ?? 0) : 0)
+): Pick<Fields, 'Fournisseur' | 'Denomination_entreprise_sans_siret'> {
+    const normalized = normalizeFournisseur(fournisseur)
+
+    return normalized?.type === ENTREPRISE
+        ? {
+              Fournisseur: entrepriseIdBySiret.get(normalized.siret) ?? 0,
+              Denomination_entreprise_sans_siret: '',
+          }
+        : {
+              Fournisseur: 0,
+              Denomination_entreprise_sans_siret:
+                  normalized?.denomination ?? '',
+          }
+}
 
 const ressourceId = (
     ressource: MatchedRessource | null,
@@ -126,7 +155,7 @@ export function toFields(
         Document_tonnage: String(read.tonnage),
         Document_repartition_par_provenance: read.rawProvenance,
         Document_donnees_additionnelles: read.additionalData,
-        Fournisseur: fournisseurId(derived.matchedFournisseur, references),
+        ...fournisseurFields(derived.matchedFournisseur, references),
         Ressource: ressourceId(derived.matchedRessource, references),
         Repartition_par_provenance: JSON.stringify(derived.parsedProvenance),
     }
@@ -137,9 +166,8 @@ export function toChangedFields(
     references: References
 ): Partial<Fields> {
     return {
-        ...(changes.matchedFournisseur !== undefined && {
-            Fournisseur: fournisseurId(changes.matchedFournisseur, references),
-        }),
+        ...(changes.matchedFournisseur !== undefined &&
+            fournisseurFields(changes.matchedFournisseur, references)),
         ...(changes.matchedRessource !== undefined && {
             Ressource: ressourceId(changes.matchedRessource, references),
         }),
