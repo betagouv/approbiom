@@ -1,6 +1,5 @@
 import type {
     ApprovisionnementGroupedByPlanAndRessource,
-    ApprovisionnementGroupedByPlanRessourceAndFournisseur,
     ApprovisionnementGroupedByPlanRessourceAndProvenance,
     ApprovisionnementGroupedByPlanRessourceAndRegionOuPays,
     ApprovisionnementPort,
@@ -11,7 +10,12 @@ import type {
 } from '@shared/core/application/ports/referentiel-geo'
 import type { EntreprisePort } from '@shared/core/application/ports/entreprise'
 import type { RessourcesPort } from '@shared/core/application/ports/ressources'
+import {
+    groupByPlanRessourceAndFournisseur,
+    type ApprovisionnementGroupedByPlanRessourceAndFournisseur,
+} from '@shared/core/application/services/group-by-fournisseur'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import { fournisseurLabel } from '@shared/core/domain/value-objects/fournisseur'
 import type { PlanDApprovisionnement as Plan } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import type { Ressource } from '@shared/core/domain/value-objects/ressource'
 
@@ -153,10 +157,7 @@ export function composeApprovisionnementStats({
     }))
 
     const fournisseurs = groupsByRessource(forPlan(byFournisseur), (row) =>
-        measures(
-            row,
-            nameBySiret.get(row.fournisseur ?? '') || row.fournisseur || UNKNOWN
-        )
+        measures(row, fournisseurLabel(row.fournisseur, nameBySiret) ?? UNKNOWN)
     )
 
     const totalsForPlan = forPlan(totals)
@@ -210,7 +211,7 @@ async function loadApprovisionnementStatsSources(
         totals,
         byRegionOuPays,
         byProvenance,
-        byFournisseur,
+        approvisionnements,
         ressources,
         entreprises,
         departementsByRegion,
@@ -218,7 +219,7 @@ async function loadApprovisionnementStatsSources(
         ports.approvisionnements.listGroupedByPlanAndRessource(),
         ports.approvisionnements.listGroupedByPlanRessourceAndRegionOuPays(),
         ports.approvisionnements.listGroupedByPlanRessourceAndProvenance(),
-        ports.approvisionnements.listGroupedByPlanRessourceAndFournisseur(),
+        ports.approvisionnements.list(),
         ports.ressources.list(['code', 'title']),
         ports.entreprises.list(),
         ports.listDepartementsByRegion(),
@@ -228,7 +229,7 @@ async function loadApprovisionnementStatsSources(
         totals,
         byRegionOuPays,
         byProvenance,
-        byFournisseur,
+        byFournisseur: groupByPlanRessourceAndFournisseur(approvisionnements),
         ressources,
         entreprises,
         departementsByRegion,

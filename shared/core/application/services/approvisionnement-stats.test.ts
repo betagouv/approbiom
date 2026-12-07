@@ -5,6 +5,10 @@ import type {
 } from '@shared/core/application/ports/approvisionnement'
 import { composeApprovisionnementStats } from '@shared/core/application/services/approvisionnement-stats'
 import type { ApprovisionnementByRessourceStatsSources } from '@shared/core/application/services/approvisionnement-stats'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const PLAN = 1
 const BOIS = '2017-1A-PFA'
@@ -71,5 +75,35 @@ describe('composeApprovisionnementStats', () => {
 
         expect(stats.byProvenance[0].label).toBe('Espagne')
         expect(stats.byProvenance[0].provenance).toBe('Espagne')
+    })
+
+    it('names the fournisseurs by dénomination, sans SIRET included', () => {
+        const [stats] = composeApprovisionnementStats(
+            sources({
+                entreprises: [
+                    {
+                        siret: '11111111111111',
+                        denomination: 'Scierie Exemple',
+                    },
+                ],
+                byFournisseur: [
+                    {
+                        ...total({ tonnageTotal: 600, repartition: 0.6 }),
+                        fournisseur: fournisseurEntreprise('11111111111111'),
+                    },
+                    {
+                        ...total({ tonnageTotal: 300, repartition: 0.3 }),
+                        fournisseur: fournisseurSansSiret('Holzwerk Fiktiv'),
+                    },
+                    total({ tonnageTotal: 100, repartition: 0.1 }),
+                ],
+            })
+        )
+
+        expect(stats.byFournisseur.map(({ label }) => label)).toEqual([
+            'Scierie Exemple',
+            'Holzwerk Fiktiv',
+            'Inconnu',
+        ])
     })
 })

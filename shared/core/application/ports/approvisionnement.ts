@@ -1,5 +1,4 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
-import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 
 export type ApprovisionnementGroupedByPlanAndRessource = Pick<
@@ -18,11 +17,6 @@ export type ApprovisionnementGroupedByPlanRessourceAndRegionOuPays =
 export type ApprovisionnementGroupedByPlanRessourceAndProvenance =
     ApprovisionnementGroupedByPlanAndRessource & {
         provenance: string
-    }
-
-export type ApprovisionnementGroupedByPlanRessourceAndFournisseur =
-    ApprovisionnementGroupedByPlanAndRessource & {
-        fournisseur?: Entreprise['siret']
     }
 
 export interface ApprovisionnementPort {
@@ -53,9 +47,5 @@ export interface ApprovisionnementPort {
 
     listGroupedByPlanRessourceAndProvenance(): Promise<
         readonly ApprovisionnementGroupedByPlanRessourceAndProvenance[]
-    >
-
-    listGroupedByPlanRessourceAndFournisseur(): Promise<
-        readonly ApprovisionnementGroupedByPlanRessourceAndFournisseur[]
     >
 }

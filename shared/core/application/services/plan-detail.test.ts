@@ -4,6 +4,11 @@ import type { DemandeSubvention } from '@shared/core/domain/entities/demande-sub
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { Instruction } from '@shared/core/domain/entities/instruction'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 import {
     getAppelsAProjet,
@@ -129,7 +134,7 @@ function sources(
         programmesAide: [bciat, bcib],
         instructions: [nouvelleAquitaine, occitanie, bretagne, voisine],
         crbs,
-        approvisionnementsByFournisseur: [],
+        approvisionnements: [],
         entreprises: [scieriePicard, cooperativeDuBois],
         ...overrides,
     }
@@ -304,6 +309,73 @@ describe('composePlanDetails', () => {
                 valFleuri.id
             )[0].instructions
         ).toEqual([])
+    })
+})
+
+describe('composePlanDetails, fournisseurs', () => {
+    const approvisionnement = (
+        planDApprovisionnement: Plan['id'],
+        fournisseur?: Fournisseur
+    ) => ({ planDApprovisionnement, fournisseur })
+
+    const fournisseursOf = (sources: PlanDetailSources, id: Plan['id']) =>
+        composePlanDetails(sources).find((plan) => plan.id === id)?.fournisseurs
+
+    it('names each fournisseur of the plan once, sans SIRET included', () => {
+        expect(
+            fournisseursOf(
+                sources({
+                    approvisionnements: [
+                        approvisionnement(
+                            valFleuri.id,
+                            fournisseurEntreprise(scieriePicard.siret)
+                        ),
+                        approvisionnement(
+                            valFleuri.id,
+                            fournisseurSansSiret('Holzwerk Fiktiv')
+                        ),
+                        approvisionnement(
+                            valFleuri.id,
+                            fournisseurEntreprise(scieriePicard.siret)
+                        ),
+                        approvisionnement(
+                            valFleuri.id,
+                            fournisseurSansSiret(' Holzwerk Fiktiv ')
+                        ),
+                        approvisionnement(valFleuri.id),
+                        approvisionnement(
+                            clairVillage.id,
+                            fournisseurEntreprise(cooperativeDuBois.siret)
+                        ),
+                    ],
+                }),
+                valFleuri.id
+            )
+        ).toEqual([
+            {
+                key: `entreprise|${scieriePicard.siret}`,
+                label: scieriePicard.denomination,
+            },
+            { key: 'sans-siret|Holzwerk Fiktiv', label: 'Holzwerk Fiktiv' },
+        ])
+    })
+
+    it('names an entreprise missing from the directory by its SIRET', () => {
+        expect(
+            fournisseursOf(
+                sources({
+                    approvisionnements: [
+                        approvisionnement(
+                            valFleuri.id,
+                            fournisseurEntreprise('99999999999999')
+                        ),
+                    ],
+                }),
+                valFleuri.id
+            )
+        ).toEqual([
+            { key: 'entreprise|99999999999999', label: '99999999999999' },
+        ])
     })
 })
 
