@@ -252,6 +252,38 @@ describe('Verification', () => {
         )
     })
 
+    it('saves a fournisseur sans SIRET, named by the document', async () => {
+        const onUpdateLine = renderVerification([line(1, NON_VERIFIEE)])
+
+        fireEvent.click(screen.getByRole('button', { name: /^Voir\/Modifier/ }))
+        const fournisseur = within(dialog()).getByRole('combobox', {
+            name: /Fournisseur/,
+        })
+        fireEvent.change(fournisseur, { target: { value: 'Holzwerk' } })
+        fireEvent.keyDown(fournisseur, { key: 'Enter' })
+        fireEvent.click(within(dialog()).getByLabelText('Étranger'))
+        fireEvent.click(within(dialog()).getByLabelText('Sans SIRET'))
+        fireEvent.click(
+            within(dialog()).getByRole('button', {
+                name: 'Ajouter le fournisseur',
+            })
+        )
+        fireEvent.click(
+            within(dialog()).getByRole('button', { name: 'Modifier' })
+        )
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        expect(onUpdateLine).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 1 }),
+            {
+                matchedFournisseur: {
+                    type: 'sans-siret',
+                    denomination: 'Scierie',
+                },
+            }
+        )
+    })
+
     it('saves nothing when the modal is cancelled', () => {
         const onUpdateLine = vi.fn(() => Promise.resolve())
         renderVerification([line(1, VERIFIEE)], onUpdateLine)

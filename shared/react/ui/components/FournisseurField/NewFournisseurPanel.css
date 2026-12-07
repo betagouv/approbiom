@@ -41,3 +41,8 @@
 .new-fournisseur__help {
     margin: 0 0 0.5rem;
 }
+
+.new-fournisseur__choice {
+    clear: both;
+    margin-bottom: 0.75rem;
+}

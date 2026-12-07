@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react'
 import NewFournisseurPanel from './NewFournisseurPanel'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 
@@ -11,6 +18,8 @@ const NEW_SIRET = '41234567800019'
 
 function renderPanel({
     initialSiret = '',
+    initialDenomination = '',
+    denominationFromDocument = false,
     findEntrepriseBySiret = vi.fn((): Promise<SiretLookup> =>
         Promise.resolve({
             status: 'found',
@@ -19,11 +28,14 @@ function renderPanel({
     ),
 }: {
     initialSiret?: string
+    initialDenomination?: string
+    denominationFromDocument?: boolean
     findEntrepriseBySiret?: (siret: string) => Promise<SiretLookup>
 } = {}) {
     const onCreate = vi.fn(() => Promise.resolve())
     const onSelectExisting = vi.fn()
     const onClose = vi.fn()
+    const onSelectSansSiret = vi.fn()
 
     render(
         <NewFournisseurPanel
@@ -34,10 +46,19 @@ function renderPanel({
             onCreate={onCreate}
             onSelectExisting={onSelectExisting}
             onClose={onClose}
+            initialDenomination={initialDenomination}
+            denominationFromDocument={denominationFromDocument}
+            onSelectSansSiret={onSelectSansSiret}
         />
     )
 
-    return { onCreate, onSelectExisting, onClose, findEntrepriseBySiret }
+    return {
+        onCreate,
+        onSelectExisting,
+        onClose,
+        onSelectSansSiret,
+        findEntrepriseBySiret,
+    }
 }
 
 const siretInput = () => screen.getByLabelText<HTMLInputElement>(/^SIRET/)
@@ -238,5 +259,107 @@ describe('NewFournisseurPanel', () => {
         expect(onClose).toHaveBeenCalledTimes(2)
         expect(outside).not.toHaveBeenCalled()
         document.removeEventListener('keydown', outside)
+    })
+
+    describe('with a fournisseur sans SIRET', () => {
+        function renderSansSiret(denominationFromDocument = true) {
+            const rendered = renderPanel({
+                initialDenomination: 'HOLZWERK FIKTIV GMBH',
+                denominationFromDocument,
+            })
+
+            return { ...rendered, onSelect: rendered.onSelectSansSiret }
+        }
+
+        const pays = (label: string) =>
+            within(
+                screen.getByRole('group', { name: 'Pays du fournisseur' })
+            ).getByLabelText<HTMLInputElement>(label)
+        const choosePays = (label: string) => fireEvent.click(pays(label))
+        const takeSansSiret = () => {
+            choosePays('Étranger')
+            fireEvent.click(screen.getByLabelText('Sans SIRET'))
+        }
+
+        it('asks for a SIRET for a fournisseur in France', () => {
+            renderSansSiret()
+
+            expect(pays('France').checked).toBe(true)
+            expect(screen.queryByLabelText('Sans SIRET')).toBeNull()
+            expect(siretInput()).toBeDefined()
+        })
+
+        it('keeps the SIRET for a foreign fournisseur that has one', () => {
+            renderSansSiret()
+
+            choosePays('Étranger')
+
+            expect(
+                screen.getByLabelText<HTMLInputElement>('Avec SIRET').checked
+            ).toBe(true)
+            expect(siretInput()).toBeDefined()
+        })
+
+        it('takes the dénomination read in the document instead of a SIRET', () => {
+            const { onSelect, onCreate } = renderSansSiret()
+
+            takeSansSiret()
+
+            expect(screen.queryByLabelText(/^SIRET/)).toBeNull()
+            expect(denominationInput().value).toBe('HOLZWERK FIKTIV GMBH')
+            expect(denominationInput().readOnly).toBe(false)
+
+            fireEvent.change(denominationInput(), {
+                target: { value: '  Holzwerk Fiktiv GmbH ' },
+            })
+            fireEvent.click(addButton())
+
+            expect(onSelect).toHaveBeenCalledWith({
+                type: 'sans-siret',
+                denomination: 'Holzwerk Fiktiv GmbH',
+            })
+            expect(onCreate).not.toHaveBeenCalled()
+        })
+
+        it('adds with Enter in the dénomination field', () => {
+            const { onSelect } = renderSansSiret()
+
+            takeSansSiret()
+            fireEvent.keyDown(denominationInput(), { key: 'Enter' })
+
+            expect(onSelect).toHaveBeenCalled()
+        })
+
+        it('asks for a dénomination when it is blank', () => {
+            const { onSelect } = renderSansSiret()
+
+            takeSansSiret()
+            fireEvent.change(denominationInput(), { target: { value: '  ' } })
+            fireEvent.click(addButton())
+
+            expect(onSelect).not.toHaveBeenCalled()
+            expect(
+                screen.getByText('Renseignez la dénomination du fournisseur.')
+            ).toBeDefined()
+            expect(document.activeElement).toBe(denominationInput())
+        })
+
+        it('asks for a SIRET again when back in France', () => {
+            renderSansSiret()
+
+            takeSansSiret()
+            choosePays('France')
+
+            expect(siretInput()).toBeDefined()
+            expect(screen.queryByLabelText('Sans SIRET')).toBeNull()
+        })
+
+        it('says the dénomination comes from the document only when it does', () => {
+            renderSansSiret(false)
+
+            takeSansSiret()
+
+            expect(screen.queryByText(/lu dans le document/)).toBeNull()
+        })
     })
 })

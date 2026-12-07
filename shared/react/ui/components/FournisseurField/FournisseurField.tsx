@@ -6,6 +6,7 @@ import Combobox, {
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 import {
+    fournisseurEntreprise,
     fournisseurKey,
     normalizeFournisseur,
     SANS_SIRET,
@@ -21,7 +22,7 @@ export const FOURNISSEUR_NOT_GIVEN = 'Non renseigné'
 export type FournisseurFieldProps = {
     entreprises: readonly Entreprise[]
     value: Fournisseur | undefined
-    onChange: (entreprise: Entreprise | undefined) => void
+    onChange: (fournisseur: Fournisseur | undefined) => void
     onCreate: (entreprise: Entreprise) => Promise<void>
     findEntrepriseBySiret: (siret: string) => Promise<SiretLookup>
     documentSupplier?: string
@@ -41,8 +42,10 @@ export default function FournisseurField({
     const [creating, setCreating] = useState<{
         siret: string
         annuaireQuery: string
+        denomination: string
     } | null>(null)
     const [created, setCreated] = useState<Entreprise | null>(null)
+    const [chosenSansSiret, setChosenSansSiret] = useState<string | null>(null)
     const [cleared, setCleared] = useState(false)
 
     const value = normalizeFournisseur(givenValue)
@@ -83,8 +86,9 @@ export default function FournisseurField({
 
     function choose(entreprise: Entreprise | undefined) {
         setCreated(null)
+        setChosenSansSiret(null)
         setCleared(false)
-        onChange(entreprise)
+        onChange(entreprise && fournisseurEntreprise(entreprise.siret))
     }
 
     function leaveEmpty() {
@@ -98,7 +102,13 @@ export default function FournisseurField({
                   severity: 'valid',
                   text: `Fournisseur « ${created.denomination} » ajouté et sélectionné.`,
               }
-            : message
+            : value?.type === SANS_SIRET &&
+                value.denomination === chosenSansSiret
+              ? {
+                    severity: 'valid',
+                    text: `Fournisseur sans SIRET « ${value.denomination} » sélectionné.`,
+                }
+              : message
 
     return (
         <>
@@ -153,11 +163,14 @@ export default function FournisseurField({
                                     ? {
                                           siret: digitsOf(query).slice(0, 14),
                                           annuaireQuery: documentSupplier,
+                                          denomination: documentSupplier,
                                       }
                                     : {
                                           siret: '',
                                           annuaireQuery:
                                               query || documentSupplier,
+                                          denomination:
+                                              documentSupplier.trim() || query,
                                       }
                             ),
                     }}
@@ -181,6 +194,19 @@ export default function FournisseurField({
                         closePanel()
                     }}
                     onClose={closePanel}
+                    initialDenomination={creating.denomination}
+                    denominationFromDocument={documentSupplier.trim() !== ''}
+                    onSelectSansSiret={(fournisseur) => {
+                        setCreated(null)
+                        setCleared(false)
+                        setChosenSansSiret(
+                            fournisseur.type === SANS_SIRET
+                                ? fournisseur.denomination
+                                : null
+                        )
+                        onChange(fournisseur)
+                        closePanel()
+                    }}
                 />
             )}
         </>

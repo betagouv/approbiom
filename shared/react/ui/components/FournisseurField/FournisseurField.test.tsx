@@ -18,7 +18,10 @@ const PLATEAU = {
     denomination: 'BOIS FICTIF DU PLATEAU',
 }
 
-function renderField(value?: Fournisseur) {
+function renderField(
+    value?: Fournisseur,
+    { documentSupplier = 'Scierie Fictive' }: { documentSupplier?: string } = {}
+) {
     const onChange = vi.fn()
     const onCreate = vi.fn<(entreprise: Entreprise) => Promise<void>>(() =>
         Promise.resolve()
@@ -36,17 +39,15 @@ function renderField(value?: Fournisseur) {
             <FournisseurField
                 entreprises={entreprises}
                 value={current}
-                onChange={(entreprise) => {
-                    setCurrent(
-                        entreprise && fournisseurEntreprise(entreprise.siret)
-                    )
-                    onChange(entreprise)
+                onChange={(fournisseur) => {
+                    setCurrent(fournisseur)
+                    onChange(fournisseur)
                 }}
                 onCreate={async (entreprise) => {
                     await onCreate(entreprise)
                     setEntreprises((previous) => [...previous, entreprise])
                 }}
-                documentSupplier="Scierie Fictive"
+                documentSupplier={documentSupplier}
                 findEntrepriseBySiret={() =>
                     Promise.resolve({
                         status: 'found',
@@ -98,7 +99,9 @@ describe('FournisseurField', () => {
         type('vallon')
         fireEvent.keyDown(input(), { key: 'Enter' })
 
-        expect(onChange).toHaveBeenLastCalledWith(VALLON)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(VALLON.siret)
+        )
     })
 
     it('leaves the fournisseur out once cleared, and says so when left', () => {
@@ -173,7 +176,9 @@ describe('FournisseurField', () => {
         type('vallon')
         fireEvent.keyDown(input(), { key: 'Enter' })
 
-        expect(onChange).toHaveBeenLastCalledWith(VALLON)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(VALLON.siret)
+        )
     })
 
     it('shows a fournisseur not given as an empty field, ready to search', () => {
@@ -215,10 +220,55 @@ describe('FournisseurField', () => {
             )
         ).toBeDefined()
         expect(onCreate).toHaveBeenCalledWith(added)
-        expect(onChange).toHaveBeenLastCalledWith(added)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(added.siret)
+        )
         expect(input().value).toBe(
             'GRANULES FICTIFS DE LA VALLEE — 41234567800019'
         )
         expect(screen.queryByLabelText(/^SIRET/)).toBeNull()
+    })
+
+    it('offers the name typed for a fournisseur sans SIRET without a document', () => {
+        renderField(undefined, { documentSupplier: '' })
+
+        type('Holzwerk Fiktiv')
+        fireEvent.keyDown(input(), { key: 'Enter' })
+        fireEvent.click(screen.getByLabelText('Étranger'))
+        fireEvent.click(screen.getByLabelText('Sans SIRET'))
+
+        expect(
+            screen.getByLabelText<HTMLInputElement>(/^Dénomination/).value
+        ).toBe('Holzwerk Fiktiv')
+        expect(screen.queryByText(/lu dans le document/)).toBeNull()
+    })
+
+    it('chooses a fournisseur sans SIRET and says so', () => {
+        const { onChange, onCreate } = renderField()
+
+        type('Holzwerk')
+        fireEvent.keyDown(input(), { key: 'Enter' })
+        fireEvent.click(screen.getByLabelText('Étranger'))
+        fireEvent.click(screen.getByLabelText('Sans SIRET'))
+        expect(
+            screen.getByLabelText<HTMLInputElement>(/^Dénomination/).value
+        ).toBe('Scierie Fictive')
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajouter le fournisseur' })
+        )
+
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurSansSiret('Scierie Fictive')
+        )
+        expect(onCreate).not.toHaveBeenCalled()
+        expect(input().value).toBe('Scierie Fictive — sans SIRET')
+        expect(
+            screen.getByText(
+                'Fournisseur sans SIRET « Scierie Fictive » sélectionné.'
+            )
+        ).toBeDefined()
+        expect(
+            screen.queryByRole('group', { name: 'Pays du fournisseur' })
+        ).toBeNull()
     })
 })

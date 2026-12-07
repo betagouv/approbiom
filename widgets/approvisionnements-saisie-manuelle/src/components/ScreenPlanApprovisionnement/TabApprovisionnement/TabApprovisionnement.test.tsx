@@ -276,6 +276,38 @@ describe('TabApprovisionnement', () => {
             )
         })
 
+        it('replaces the fournisseur with one sans SIRET', async () => {
+            const onUpdate = vi.fn(() => Promise.resolve())
+            renderTab([approvisionnement(1, '19')], { onUpdate })
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+            const fournisseur = within(dialog()).getByRole('combobox', {
+                name: /Fournisseur/,
+            })
+            fireEvent.change(fournisseur, {
+                target: { value: 'Holzwerk Fiktiv GmbH' },
+            })
+            fireEvent.keyDown(fournisseur, { key: 'Enter' })
+            fireEvent.click(within(dialog()).getByLabelText('Étranger'))
+            fireEvent.click(within(dialog()).getByLabelText('Sans SIRET'))
+            fireEvent.click(
+                within(dialog()).getByRole('button', {
+                    name: 'Ajouter le fournisseur',
+                })
+            )
+            fireEvent.click(
+                within(dialog()).getByRole('button', { name: 'Enregistrer' })
+            )
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(onUpdate).toHaveBeenCalledWith(
+                1,
+                expect.objectContaining({
+                    fournisseur: fournisseurSansSiret('Holzwerk Fiktiv GmbH'),
+                })
+            )
+        })
+
         it('saves the fields and closes', async () => {
             const onUpdate = vi.fn(() => Promise.resolve())
             renderTab([approvisionnement(1, '19')], { onUpdate })
