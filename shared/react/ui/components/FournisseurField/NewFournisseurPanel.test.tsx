@@ -7,9 +7,7 @@ import {
     screen,
     within,
 } from '@testing-library/react'
-import NewFournisseurPanel, {
-    type SansSiretChoice,
-} from './NewFournisseurPanel'
+import NewFournisseurPanel from './NewFournisseurPanel'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 
 const KNOWN = {
@@ -20,7 +18,8 @@ const NEW_SIRET = '41234567800019'
 
 function renderPanel({
     initialSiret = '',
-    sansSiret,
+    initialDenomination = '',
+    denominationFromDocument = false,
     findEntrepriseBySiret = vi.fn((): Promise<SiretLookup> =>
         Promise.resolve({
             status: 'found',
@@ -29,12 +28,14 @@ function renderPanel({
     ),
 }: {
     initialSiret?: string
-    sansSiret?: SansSiretChoice
+    initialDenomination?: string
+    denominationFromDocument?: boolean
     findEntrepriseBySiret?: (siret: string) => Promise<SiretLookup>
 } = {}) {
     const onCreate = vi.fn(() => Promise.resolve())
     const onSelectExisting = vi.fn()
     const onClose = vi.fn()
+    const onSelectSansSiret = vi.fn()
 
     render(
         <NewFournisseurPanel
@@ -45,11 +46,19 @@ function renderPanel({
             onCreate={onCreate}
             onSelectExisting={onSelectExisting}
             onClose={onClose}
-            sansSiret={sansSiret}
+            initialDenomination={initialDenomination}
+            denominationFromDocument={denominationFromDocument}
+            onSelectSansSiret={onSelectSansSiret}
         />
     )
 
-    return { onCreate, onSelectExisting, onClose, findEntrepriseBySiret }
+    return {
+        onCreate,
+        onSelectExisting,
+        onClose,
+        onSelectSansSiret,
+        findEntrepriseBySiret,
+    }
 }
 
 const siretInput = () => screen.getByLabelText<HTMLInputElement>(/^SIRET/)
@@ -253,16 +262,13 @@ describe('NewFournisseurPanel', () => {
     })
 
     describe('with a fournisseur sans SIRET', () => {
-        function renderSansSiret() {
-            const onSelect = vi.fn()
+        function renderSansSiret(denominationFromDocument = true) {
             const rendered = renderPanel({
-                sansSiret: {
-                    initialDenomination: 'HOLZWERK FIKTIV GMBH',
-                    onSelect,
-                },
+                initialDenomination: 'HOLZWERK FIKTIV GMBH',
+                denominationFromDocument,
             })
 
-            return { ...rendered, onSelect }
+            return { ...rendered, onSelect: rendered.onSelectSansSiret }
         }
 
         const pays = (label: string) =>
@@ -346,6 +352,14 @@ describe('NewFournisseurPanel', () => {
 
             expect(siretInput()).toBeDefined()
             expect(screen.queryByLabelText('Sans SIRET')).toBeNull()
+        })
+
+        it('says the dénomination comes from the document only when it does', () => {
+            renderSansSiret(false)
+
+            takeSansSiret()
+
+            expect(screen.queryByText(/lu dans le document/)).toBeNull()
         })
     })
 })

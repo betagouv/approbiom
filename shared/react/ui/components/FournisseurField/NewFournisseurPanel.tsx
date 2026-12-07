@@ -37,11 +37,6 @@ const SIRET_OPTIONS = [
     { value: SANS_SIRET_CHOICE, label: 'Sans SIRET' },
 ] as const
 
-export type SansSiretChoice = {
-    initialDenomination: string
-    onSelect: (fournisseur: Fournisseur) => void
-}
-
 export type NewFournisseurPanelProps = {
     initialSiret: string
     annuaireQuery: string
@@ -50,8 +45,11 @@ export type NewFournisseurPanelProps = {
     onCreate: (entreprise: Entreprise) => Promise<void>
     onSelectExisting: (entreprise: Entreprise) => void
     onClose: () => void
-    /** Given, a foreign fournisseur can also be taken by its dénomination. */
-    sansSiret?: SansSiretChoice
+    /** The dénomination offered for a foreign fournisseur without a SIRET. */
+    initialDenomination: string
+    /** Whether that dénomination was read in the document. */
+    denominationFromDocument: boolean
+    onSelectSansSiret: (fournisseur: Fournisseur) => void
 }
 
 export default function NewFournisseurPanel({
@@ -62,7 +60,9 @@ export default function NewFournisseurPanel({
     onCreate,
     onSelectExisting,
     onClose,
-    sansSiret,
+    initialDenomination,
+    denominationFromDocument,
+    onSelectSansSiret,
 }: NewFournisseurPanelProps) {
     const id = useId()
     const ids = {
@@ -89,12 +89,9 @@ export default function NewFournisseurPanel({
     const sansSiretRef = useRef<HTMLInputElement>(null)
     const [pays, setPays] = useState<Pays>(FRANCE)
     const [withSiret, setWithSiret] = useState(true)
-    const [denomination, setDenomination] = useState(
-        sansSiret?.initialDenomination ?? ''
-    )
+    const [denomination, setDenomination] = useState(initialDenomination)
     const [denominationTried, setDenominationTried] = useState(false)
-    const takesSansSiret =
-        sansSiret !== undefined && pays === ETRANGER && !withSiret
+    const takesSansSiret = pays === ETRANGER && !withSiret
 
     const check = checkSiret(siret, entreprises)
     const current = check.ok ? check.siret : null
@@ -131,7 +128,7 @@ export default function NewFournisseurPanel({
         })
     }
 
-    function addSansSiret(choice: SansSiretChoice) {
+    function addSansSiret() {
         const fournisseur = fournisseurSansSiret(denomination)
         if (!fournisseur) {
             setDenominationTried(true)
@@ -139,12 +136,12 @@ export default function NewFournisseurPanel({
             return
         }
 
-        choice.onSelect(fournisseur)
+        onSelectSansSiret(fournisseur)
     }
 
     async function add() {
-        if (sansSiret && takesSansSiret) {
-            addSansSiret(sansSiret)
+        if (takesSansSiret) {
+            addSansSiret()
             return
         }
         if (!check.ok) {
@@ -223,20 +220,18 @@ export default function NewFournisseurPanel({
                 Nouveau fournisseur
             </legend>
 
-            {sansSiret && (
-                <InlineRadios
-                    legend="Pays du fournisseur"
-                    options={PAYS_OPTIONS}
-                    value={pays}
-                    onChange={(chosen) => {
-                        setPays(chosen)
-                        setWithSiret(true)
-                    }}
-                    className="new-fournisseur__choice"
-                />
-            )}
+            <InlineRadios
+                legend="Pays du fournisseur"
+                options={PAYS_OPTIONS}
+                value={pays}
+                onChange={(chosen) => {
+                    setPays(chosen)
+                    setWithSiret(true)
+                }}
+                className="new-fournisseur__choice"
+            />
 
-            {sansSiret && pays === ETRANGER && (
+            {pays === ETRANGER && (
                 <InlineRadios
                     legend="Le fournisseur a-t-il un SIRET ?"
                     options={SIRET_OPTIONS}
@@ -255,10 +250,12 @@ export default function NewFournisseurPanel({
                         htmlFor={ids.sansSiretDenomination}
                     >
                         Dénomination
-                        <span className="fr-hint-text">
-                            Pré-remplie avec le fournisseur lu dans le document.
-                            Vérifiez-la.
-                        </span>
+                        {denominationFromDocument && (
+                            <span className="fr-hint-text">
+                                Pré-remplie avec le fournisseur lu dans le
+                                document. Vérifiez-la.
+                            </span>
+                        )}
                     </label>
                     <input
                         ref={sansSiretRef}

@@ -20,10 +20,9 @@ const PLATEAU = {
 
 function renderField(
     value?: Fournisseur,
-    { sansSiret = false }: { sansSiret?: boolean } = {}
+    { documentSupplier = 'Scierie Fictive' }: { documentSupplier?: string } = {}
 ) {
     const onChange = vi.fn()
-    const onChooseSansSiret = vi.fn()
     const onCreate = vi.fn<(entreprise: Entreprise) => Promise<void>>(() =>
         Promise.resolve()
     )
@@ -40,25 +39,15 @@ function renderField(
             <FournisseurField
                 entreprises={entreprises}
                 value={current}
-                onChange={(entreprise) => {
-                    setCurrent(
-                        entreprise && fournisseurEntreprise(entreprise.siret)
-                    )
-                    onChange(entreprise)
+                onChange={(fournisseur) => {
+                    setCurrent(fournisseur)
+                    onChange(fournisseur)
                 }}
                 onCreate={async (entreprise) => {
                     await onCreate(entreprise)
                     setEntreprises((previous) => [...previous, entreprise])
                 }}
-                documentSupplier="Scierie Fictive"
-                onChooseSansSiret={
-                    sansSiret
-                        ? (fournisseur) => {
-                              setCurrent(fournisseur)
-                              onChooseSansSiret(fournisseur)
-                          }
-                        : undefined
-                }
+                documentSupplier={documentSupplier}
                 findEntrepriseBySiret={() =>
                     Promise.resolve({
                         status: 'found',
@@ -71,7 +60,7 @@ function renderField(
 
     render(<Controlled />)
 
-    return { onChange, onCreate, onChooseSansSiret }
+    return { onChange, onCreate }
 }
 
 const input = () =>
@@ -110,7 +99,9 @@ describe('FournisseurField', () => {
         type('vallon')
         fireEvent.keyDown(input(), { key: 'Enter' })
 
-        expect(onChange).toHaveBeenLastCalledWith(VALLON)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(VALLON.siret)
+        )
     })
 
     it('leaves the fournisseur out once cleared, and says so when left', () => {
@@ -185,7 +176,9 @@ describe('FournisseurField', () => {
         type('vallon')
         fireEvent.keyDown(input(), { key: 'Enter' })
 
-        expect(onChange).toHaveBeenLastCalledWith(VALLON)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(VALLON.siret)
+        )
     })
 
     it('shows a fournisseur not given as an empty field, ready to search', () => {
@@ -227,28 +220,31 @@ describe('FournisseurField', () => {
             )
         ).toBeDefined()
         expect(onCreate).toHaveBeenCalledWith(added)
-        expect(onChange).toHaveBeenLastCalledWith(added)
+        expect(onChange).toHaveBeenLastCalledWith(
+            fournisseurEntreprise(added.siret)
+        )
         expect(input().value).toBe(
             'GRANULES FICTIFS DE LA VALLEE — 41234567800019'
         )
         expect(screen.queryByLabelText(/^SIRET/)).toBeNull()
     })
 
-    it('offers no fournisseur sans SIRET unless asked to', () => {
-        renderField()
+    it('offers the name typed for a fournisseur sans SIRET without a document', () => {
+        renderField(undefined, { documentSupplier: '' })
 
-        type('Holzwerk')
+        type('Holzwerk Fiktiv')
         fireEvent.keyDown(input(), { key: 'Enter' })
+        fireEvent.click(screen.getByLabelText('Étranger'))
+        fireEvent.click(screen.getByLabelText('Sans SIRET'))
 
         expect(
-            screen.queryByRole('group', { name: 'Pays du fournisseur' })
-        ).toBeNull()
+            screen.getByLabelText<HTMLInputElement>(/^Dénomination/).value
+        ).toBe('Holzwerk Fiktiv')
+        expect(screen.queryByText(/lu dans le document/)).toBeNull()
     })
 
     it('chooses a fournisseur sans SIRET and says so', () => {
-        const { onChooseSansSiret, onCreate } = renderField(undefined, {
-            sansSiret: true,
-        })
+        const { onChange, onCreate } = renderField()
 
         type('Holzwerk')
         fireEvent.keyDown(input(), { key: 'Enter' })
@@ -261,7 +257,7 @@ describe('FournisseurField', () => {
             screen.getByRole('button', { name: 'Ajouter le fournisseur' })
         )
 
-        expect(onChooseSansSiret).toHaveBeenCalledWith(
+        expect(onChange).toHaveBeenLastCalledWith(
             fournisseurSansSiret('Scierie Fictive')
         )
         expect(onCreate).not.toHaveBeenCalled()

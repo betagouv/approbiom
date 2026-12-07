@@ -10,10 +10,7 @@ import Select from '@shared/react/ui/components/Select'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 import type { ExtractedLineChanges } from '@shared/core/application/ports/extracted-approvisionnement'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
-import {
-    fournisseurEntreprise,
-    sameFournisseur,
-} from '@shared/core/domain/value-objects/fournisseur'
+import { sameFournisseur } from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import type { ProvenanceRepartition } from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import type { Referentiels } from '../../../../referentiels'
@@ -138,21 +135,14 @@ export default function ReviewModal({
                         <FournisseurField
                             entreprises={entreprises}
                             value={matchedFournisseur ?? undefined}
-                            onChange={(entreprise) =>
+                            onChange={(fournisseur) =>
                                 change({
-                                    matchedFournisseur: entreprise
-                                        ? fournisseurEntreprise(
-                                              entreprise.siret
-                                          )
-                                        : null,
+                                    matchedFournisseur: fournisseur ?? null,
                                 })
                             }
                             onCreate={onCreateEntreprise}
                             findEntrepriseBySiret={findEntrepriseBySiret}
                             documentSupplier={line.read.supplier}
-                            onChooseSansSiret={(fournisseur) =>
-                                change({ matchedFournisseur: fournisseur })
-                            }
                         />
                     </div>
                     <Select
