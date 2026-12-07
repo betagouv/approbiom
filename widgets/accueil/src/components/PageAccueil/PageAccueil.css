@@ -71,3 +71,10 @@
     margin: 0;
     padding-top: 0;
 }
+
+/* DSFR cells never wrap, so a long name would set the column's width. */
+.accueil__nom-installation {
+    display: block;
+    max-width: 12.5rem;
+    white-space: normal;
+}
