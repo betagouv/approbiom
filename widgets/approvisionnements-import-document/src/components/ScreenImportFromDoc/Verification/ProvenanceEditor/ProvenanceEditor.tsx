@@ -283,8 +283,8 @@ export default function ProvenanceEditor({
                                             <span className="fr-hint-text">
                                                 Indications sur
                                                 l&apos;approvisionnement :
-                                                hypothèses, fiabilité de la
-                                                ligne…
+                                                hypothèses, fiabilité des
+                                                données…
                                             </span>
                                         </label>
                                         <textarea
