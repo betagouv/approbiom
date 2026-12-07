@@ -190,7 +190,14 @@ export default function TabApprovisionnement({
         )
         if (!original) return
 
-        const { fournisseur, ressource, provenance, tonnageTotal } = original
+        const {
+            fournisseur,
+            ressource,
+            provenance,
+            tonnageTotal,
+            hypothese,
+            commentaire,
+        } = original
         setDuplicatingId(id)
         setDuplicateFailed(false)
         try {
@@ -199,6 +206,8 @@ export default function TabApprovisionnement({
                 ressource,
                 provenance,
                 tonnageTotal,
+                hypothese,
+                commentaire,
             })
         } catch {
             setDuplicateFailed(true)

@@ -118,6 +118,8 @@ describe('Screen', () => {
                 ressource: '1A-PFA',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
                 tonnageTotal: 450,
+                hypothese: false,
+                commentaire: '',
             },
         ])
         expect(

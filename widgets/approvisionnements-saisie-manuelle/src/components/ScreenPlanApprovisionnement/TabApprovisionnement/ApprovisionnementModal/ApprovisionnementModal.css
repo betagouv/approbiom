@@ -15,6 +15,22 @@
     margin-bottom: 0;
 }
 
+/* The switch sits on the line of the Provenance label, so that it reads as part of that field. */
+.approvisionnement-modal__provenance {
+    position: relative;
+    min-width: 14rem;
+}
+
+.approvisionnement-modal__hypothese {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+.approvisionnement-modal__hypothese .fr-toggle {
+    padding: 0;
+}
+
 .approvisionnement-modal__number {
     font-variant-numeric: tabular-nums;
     text-align: right;
