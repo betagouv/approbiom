@@ -73,7 +73,9 @@ test.describe(
 
             await test.step("3. Activer l'interrupteur « Hypothèse », cliquer sur « Ajouter un commentaire », puis écrire un commentaire", async () => {
                 // Clicks the label: the DSFR toggle's label covers its input.
-                await dialog.locator('label', { hasText: 'Hypothèse' }).click()
+                await dialog
+                    .locator('label', { hasText: /^Hypothèse$/ })
+                    .click()
                 await expect(hypotheseSwitch).toBeChecked()
                 await dialog
                     .getByRole('button', { name: 'Ajouter un commentaire' })
@@ -105,7 +107,9 @@ test.describe(
                 await expect(
                     dialog.getByRole('textbox', { name: /Commentaire/ })
                 ).toHaveValue(COMMENTAIRE)
-                await dialog.locator('label', { hasText: 'Hypothèse' }).click()
+                await dialog
+                    .locator('label', { hasText: /^Hypothèse$/ })
+                    .click()
                 await dialog
                     .getByRole('button', { name: 'Enregistrer' })
                     .click()

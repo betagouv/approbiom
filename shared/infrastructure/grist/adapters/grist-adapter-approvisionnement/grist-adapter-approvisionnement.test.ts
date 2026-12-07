@@ -132,7 +132,7 @@ describe('createGristApprovisionnementPort', () => {
         ])
     })
 
-        it('reads a fournisseur left empty as undefined', async () => {
+    it('reads a fournisseur left empty as undefined', async () => {
         mockGrist({
             ...drawnFrom([
                 [1, '87'],
