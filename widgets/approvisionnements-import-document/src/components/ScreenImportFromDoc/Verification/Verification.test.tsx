@@ -261,14 +261,7 @@ describe('Verification', () => {
         })
         fireEvent.change(fournisseur, { target: { value: 'Holzwerk' } })
         fireEvent.keyDown(fournisseur, { key: 'Enter' })
-        const pays = within(dialog()).getByLabelText('Pays du fournisseur')
-        fireEvent.change(pays, {
-            target: {
-                value: within(pays).getByRole<HTMLOptionElement>('option', {
-                    name: 'Étranger',
-                }).value,
-            },
-        })
+        fireEvent.click(within(dialog()).getByLabelText('Étranger'))
         fireEvent.click(within(dialog()).getByLabelText('Sans SIRET'))
         fireEvent.click(
             within(dialog()).getByRole('button', {

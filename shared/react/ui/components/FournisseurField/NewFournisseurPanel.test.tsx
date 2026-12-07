@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react'
 import NewFournisseurPanel, {
     type SansSiretChoice,
 } from './NewFournisseurPanel'
@@ -258,16 +265,11 @@ describe('NewFournisseurPanel', () => {
             return { ...rendered, onSelect }
         }
 
-        const pays = () =>
-            screen.getByLabelText<HTMLSelectElement>('Pays du fournisseur')
-        const choosePays = (label: string) =>
-            fireEvent.change(pays(), {
-                target: {
-                    value: screen.getByRole<HTMLOptionElement>('option', {
-                        name: label,
-                    }).value,
-                },
-            })
+        const pays = (label: string) =>
+            within(
+                screen.getByRole('group', { name: 'Pays du fournisseur' })
+            ).getByLabelText<HTMLInputElement>(label)
+        const choosePays = (label: string) => fireEvent.click(pays(label))
         const takeSansSiret = () => {
             choosePays('Étranger')
             fireEvent.click(screen.getByLabelText('Sans SIRET'))
@@ -276,7 +278,7 @@ describe('NewFournisseurPanel', () => {
         it('asks for a SIRET for a fournisseur in France', () => {
             renderSansSiret()
 
-            expect(pays().selectedOptions[0]?.textContent).toBe('France')
+            expect(pays('France').checked).toBe(true)
             expect(screen.queryByLabelText('Sans SIRET')).toBeNull()
             expect(siretInput()).toBeDefined()
         })

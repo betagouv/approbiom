@@ -42,11 +42,7 @@
     margin: 0 0 0.5rem;
 }
 
-.new-fournisseur__pays {
+.new-fournisseur__choice {
     clear: both;
-    margin-bottom: 1.5rem;
-}
-
-.new-fournisseur__siret-choice {
     margin-bottom: 0.75rem;
 }

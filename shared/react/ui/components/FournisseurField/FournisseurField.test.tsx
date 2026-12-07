@@ -240,7 +240,9 @@ describe('FournisseurField', () => {
         type('Holzwerk')
         fireEvent.keyDown(input(), { key: 'Enter' })
 
-        expect(screen.queryByLabelText('Pays du fournisseur')).toBeNull()
+        expect(
+            screen.queryByRole('group', { name: 'Pays du fournisseur' })
+        ).toBeNull()
     })
 
     it('chooses a fournisseur sans SIRET and says so', () => {
@@ -250,16 +252,7 @@ describe('FournisseurField', () => {
 
         type('Holzwerk')
         fireEvent.keyDown(input(), { key: 'Enter' })
-        const pays = screen.getByLabelText<HTMLSelectElement>(
-            'Pays du fournisseur'
-        )
-        fireEvent.change(pays, {
-            target: {
-                value: screen.getByRole<HTMLOptionElement>('option', {
-                    name: 'Étranger',
-                }).value,
-            },
-        })
+        fireEvent.click(screen.getByLabelText('Étranger'))
         fireEvent.click(screen.getByLabelText('Sans SIRET'))
         expect(
             screen.getByLabelText<HTMLInputElement>(/^Dénomination/).value
@@ -278,6 +271,8 @@ describe('FournisseurField', () => {
                 'Fournisseur sans SIRET « Scierie Fictive » sélectionné.'
             )
         ).toBeDefined()
-        expect(screen.queryByLabelText('Pays du fournisseur')).toBeNull()
+        expect(
+            screen.queryByRole('group', { name: 'Pays du fournisseur' })
+        ).toBeNull()
     })
 })

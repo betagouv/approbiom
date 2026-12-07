@@ -3,7 +3,6 @@ import '@gouvfr/dsfr/dist/component/form/form.main.min.css'
 import '@gouvfr/dsfr/dist/component/input/input.main.min.css'
 import '@gouvfr/dsfr/dist/component/button/button.main.min.css'
 import '@gouvfr/dsfr/dist/component/link/link.main.min.css'
-import '@gouvfr/dsfr/dist/component/radio/radio.main.min.css'
 import '@gouvfr/dsfr/dist/utility/icons/icons-system/icons-system.main.min.css'
 import '@gouvfr/dsfr/dist/utility/icons/icons-arrows/icons-arrows.main.min.css'
 
@@ -13,11 +12,11 @@ import {
     fournisseurSansSiret,
     type Fournisseur,
 } from '@shared/core/domain/value-objects/fournisseur'
-import Select from '@shared/react/ui/components/Select'
 import { annuaireSearchUrl } from '@shared/infrastructure/referentiel-entreprise/annuaire-entreprises'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 import { digitsOf } from '@shared/core/domain/value-objects/siret'
 import { checkSiret } from './siret'
+import InlineRadios from './InlineRadios'
 
 type LookupResult = SiretLookup | { status: 'error' }
 
@@ -29,6 +28,14 @@ const PAYS_OPTIONS = [
     { value: FRANCE, label: 'France' },
     { value: ETRANGER, label: 'Étranger' },
 ] as const satisfies readonly { value: Pays; label: string }[]
+
+const AVEC_SIRET = 'avec-siret'
+const SANS_SIRET_CHOICE = 'sans-siret'
+
+const SIRET_OPTIONS = [
+    { value: AVEC_SIRET, label: 'Avec SIRET' },
+    { value: SANS_SIRET_CHOICE, label: 'Sans SIRET' },
+] as const
 
 export type SansSiretChoice = {
     initialDenomination: string
@@ -65,9 +72,6 @@ export default function NewFournisseurPanel({
         siretMessages: `${id}-siret-messages`,
         denomination: `${id}-denomination`,
         denominationMessages: `${id}-denomination-messages`,
-        siretChoiceLegend: `${id}-siret-choice-legend`,
-        withSiret: `${id}-with-siret`,
-        withoutSiret: `${id}-without-siret`,
         sansSiretDenomination: `${id}-sans-siret-denomination`,
         sansSiretMessages: `${id}-sans-siret-messages`,
     }
@@ -220,62 +224,26 @@ export default function NewFournisseurPanel({
             </legend>
 
             {sansSiret && (
-                <div className="new-fournisseur__pays">
-                    <Select
-                        label="Pays du fournisseur"
-                        options={PAYS_OPTIONS}
-                        value={pays}
-                        onChange={(chosen) => {
-                            setPays(chosen)
-                            setWithSiret(true)
-                        }}
-                    />
-                </div>
+                <InlineRadios
+                    legend="Pays du fournisseur"
+                    options={PAYS_OPTIONS}
+                    value={pays}
+                    onChange={(chosen) => {
+                        setPays(chosen)
+                        setWithSiret(true)
+                    }}
+                    className="new-fournisseur__choice"
+                />
             )}
 
             {sansSiret && pays === ETRANGER && (
-                <fieldset
-                    className="fr-fieldset new-fournisseur__siret-choice"
-                    aria-labelledby={ids.siretChoiceLegend}
-                >
-                    <legend
-                        id={ids.siretChoiceLegend}
-                        className="fr-fieldset__legend--regular fr-fieldset__legend"
-                    >
-                        Le fournisseur a-t-il un SIRET ?
-                    </legend>
-                    <div className="fr-fieldset__element fr-fieldset__element--inline">
-                        <div className="fr-radio-group">
-                            <input
-                                type="radio"
-                                id={ids.withSiret}
-                                name={ids.siretChoiceLegend}
-                                checked={withSiret}
-                                onChange={() => setWithSiret(true)}
-                            />
-                            <label className="fr-label" htmlFor={ids.withSiret}>
-                                Avec SIRET
-                            </label>
-                        </div>
-                    </div>
-                    <div className="fr-fieldset__element fr-fieldset__element--inline">
-                        <div className="fr-radio-group">
-                            <input
-                                type="radio"
-                                id={ids.withoutSiret}
-                                name={ids.siretChoiceLegend}
-                                checked={!withSiret}
-                                onChange={() => setWithSiret(false)}
-                            />
-                            <label
-                                className="fr-label"
-                                htmlFor={ids.withoutSiret}
-                            >
-                                Sans SIRET
-                            </label>
-                        </div>
-                    </div>
-                </fieldset>
+                <InlineRadios
+                    legend="Le fournisseur a-t-il un SIRET ?"
+                    options={SIRET_OPTIONS}
+                    value={withSiret ? AVEC_SIRET : SANS_SIRET_CHOICE}
+                    onChange={(chosen) => setWithSiret(chosen === AVEC_SIRET)}
+                    className="new-fournisseur__choice"
+                />
             )}
 
             {takesSansSiret ? (
