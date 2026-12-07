@@ -299,6 +299,8 @@ describe('createGristApprovisionnementPort().create', () => {
                 tonnageTotal: 700,
                 additionalDataFromDocument: 'PCI: 2,8',
                 source: 20,
+                hypothese: true,
+                commentaire: 'À confirmer',
             },
             {
                 planDApprovisionnement: 160,
@@ -320,6 +322,8 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 700,
                     Donnees_additionnelles_provenant_du_document: 'PCI: 2,8',
                     Source: 4,
+                    Hypothese: true,
+                    Commentaire: 'À confirmer',
                 },
             },
             {
@@ -332,6 +336,8 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 300,
                     Donnees_additionnelles_provenant_du_document: '',
                     Source: 0,
+                    Hypothese: false,
+                    Commentaire: '',
                 },
             },
         ])
@@ -377,6 +383,8 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 100,
                     Donnees_additionnelles_provenant_du_document: '',
                     Source: 0,
+                    Hypothese: false,
+                    Commentaire: '',
                 },
             },
         ])

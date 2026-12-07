@@ -136,6 +136,8 @@ describe('toApprovisionnements', () => {
                 tonnageTotal: 600,
                 additionalDataFromDocument: 'PCI: 2,8',
                 source: 341,
+                hypothese: false,
+                commentaire: '',
             },
             {
                 planDApprovisionnement: 30,
@@ -145,7 +147,27 @@ describe('toApprovisionnements', () => {
                 tonnageTotal: 400,
                 additionalDataFromDocument: 'PCI: 2,8',
                 source: 341,
+                hypothese: false,
+                commentaire: '',
             },
+        ])
+    })
+
+    it("carries each provenance's hypothesis and comment", () => {
+        const withHypothese = twoProvenances()
+        withHypothese.derived.parsedProvenance.distribution[1] = {
+            ...withHypothese.derived.parsedProvenance.distribution[1],
+            hypothese: true,
+            commentaire: 'À confirmer',
+        }
+
+        expect(
+            toApprovisionnements(withHypothese, 30, 341).map(
+                ({ hypothese, commentaire }) => ({ hypothese, commentaire })
+            )
+        ).toEqual([
+            { hypothese: false, commentaire: '' },
+            { hypothese: true, commentaire: 'À confirmer' },
         ])
     })
 

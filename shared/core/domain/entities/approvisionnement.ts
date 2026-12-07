@@ -16,6 +16,8 @@ export type Approvisionnement = {
     tonnageTotal: number
     additionalDataFromDocument?: string
     source?: Attachment['id']
+    hypothese?: boolean
+    commentaire?: string
 }
 
 const provenanceKey = (provenance: Provenance) =>

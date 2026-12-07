@@ -152,6 +152,8 @@ export function toCells(
         tonnageTotal,
         additionalDataFromDocument,
         source,
+        hypothese,
+        commentaire,
     } = approvisionnement
     const cells: GristCells = {}
 
@@ -187,6 +189,8 @@ export function toCells(
             source === undefined
                 ? 0
                 : refTo(attachmentIdByFile, source, TABLE.attachment)
+    if (given('hypothese')) cells.Hypothese = hypothese ?? false
+    if (given('commentaire')) cells.Commentaire = commentaire ?? ''
 
     return cells
 }

@@ -15,6 +15,9 @@ export type ProvenanceRepartition = {
     source: Provenance['source']
     provenance: string
     percentage: number
+    // Optional: lines extracted before these fields existed have neither.
+    hypothese?: boolean
+    commentaire?: string
 }
 
 export type ProvenanceParseResults = {
