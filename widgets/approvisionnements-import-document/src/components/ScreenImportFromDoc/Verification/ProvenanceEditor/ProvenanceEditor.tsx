@@ -269,8 +269,8 @@ export default function ProvenanceEditor({
                                     </button>
                                 </div>
                                 {row.hypothese && (
-                                    <p className="fr-message fr-message--warning fr-m-0">
-                                        Hypothèse de provenance, à confirmer
+                                    <p className="fr-message fr-message--info fr-m-0">
+                                        La provenance est une hypothèse.
                                     </p>
                                 )}
                                 {commentOpened || row.commentaire ? (
@@ -361,7 +361,7 @@ export default function ProvenanceEditor({
                         {formatNumber(tonnageOf(totalPercentage))} t MV/an
                     </p>
                     {not100 && (
-                        <p className="fr-message fr-message--warning fr-m-0">
+                        <p className="fr-message fr-message--info fr-m-0">
                             La répartition ne fait pas 100 %.
                         </p>
                     )}

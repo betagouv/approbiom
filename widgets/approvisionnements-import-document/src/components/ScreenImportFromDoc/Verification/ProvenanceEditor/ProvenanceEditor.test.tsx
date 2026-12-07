@@ -81,7 +81,7 @@ describe('ProvenanceEditor', () => {
             expect.objectContaining({ hypothese: true }),
         ])
         expect(
-            screen.getByText('Hypothèse de provenance, à confirmer')
+            screen.getByText('La provenance est une hypothèse.')
         ).toBeTruthy()
     })
 
