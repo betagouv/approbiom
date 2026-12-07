@@ -12,4 +12,18 @@ After each export, point the custom widgets to the local Vite server instead of 
 sqlite3 e2e/template-approbiom.grist "update _grist_Views_section set options = replace(replace(options, 'https://betagouv.github.io/approbiom/prod/', 'http://localhost:5173/'), 'https://betagouv.github.io/approbiom/staging/', 'http://localhost:5173/')"
 ```
 
-The template is not versioned: export it from Grist.gouv with "Download document" → "template" (structure only, no data), and save it as `e2e/template-approbiom.grist`.
+The template is versioned (see `e2e/template-approbiom-version.md`).
+
+How to update the Approbiom template document ?
+
+1. Export it from Grist.gouv with "Download document" → "template" (structure only, no data)
+2. Add the reference tables
+    - Meta_Ressource
+    - INSEE_Commune
+    - INSEE_Departement
+    - INSEE_Region
+    - Usage_principal
+    - Type_d_installation
+
+3. Save it as `e2e/template-approbiom.grist`.
+4. Update `e2e/template-approbiom-version.md`.

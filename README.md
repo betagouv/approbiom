@@ -60,7 +60,7 @@ pnpm run dev:docker:down
 
 ### Tests E2E
 
-Les tests E2E (Playwright) tournent contre un Grist Docker dédié, sur le port 8485, séparé de celui de développement. La configuration est dans `.env.e2e`.
+Les tests E2E (Playwright) tournent contre un Grist Docker dédié séparé de celui de développement. La configuration est dans `.env.e2e`.
 
 1. Récupérer le modèle de document `e2e/template-approbiom.grist`, qui n'est pas versionné (voir [e2e/README.md](e2e/README.md)).
 
