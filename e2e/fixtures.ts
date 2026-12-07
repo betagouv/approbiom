@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test'
+import { test as base, type FrameLocator } from '@playwright/test'
 import { deleteDocument, importDocument } from './grist-api.ts'
 
 const GRIST_DOC_APPROBIOM_TEMPLATE_URL = './e2e/template-approbiom.grist'
@@ -15,21 +15,23 @@ type WidgetName = keyof typeof WIDGET_FOLDERS
 
 type E2EFixtures = {
     gristDoc: string
-    widgetURLs: Record<WidgetName, string>
+    widgets: Record<WidgetName, FrameLocator>
     gristPages: typeof GRIST_PAGES
 }
 
 export const test = base.extend<E2EFixtures>({
-    widgetURLs: async ({}, use) => {
+    widgets: async ({ page }, use) => {
         const widgetsDevUrl = process.env.WIDGETS_DEV_URL
         if (!widgetsDevUrl) {
             throw new Error('WIDGETS_DEV_URL is not set in .env.e2e.')
         }
-        const entries = Object.entries(WIDGET_FOLDERS).map(([name, folder]) => [
-            name,
-            new URL(`${folder}/`, `${widgetsDevUrl}/`).href,
-        ])
-        await use(Object.fromEntries(entries) as Record<WidgetName, string>)
+        const entries = Object.entries(WIDGET_FOLDERS).map(([name, folder]) => {
+            const widgetURL = new URL(`${folder}/`, `${widgetsDevUrl}/`).href
+            return [name, page.frameLocator(`iframe[src^="${widgetURL}"]`)]
+        })
+        await use(
+            Object.fromEntries(entries) as Record<WidgetName, FrameLocator>
+        )
     },
 
     gristPages: async ({}, use) => {

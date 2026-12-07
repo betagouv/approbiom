@@ -27,6 +27,7 @@
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
         "test:e2e:seed": "node --experimental-strip-types e2e/seed/write-seeds.ts",
+        "test:e2e:docs": "node --experimental-strip-types e2e/journeys/write-journeys.ts",
         "test:run": "vitest run",
         "ci": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:run"
     },

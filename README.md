@@ -60,23 +60,21 @@ pnpm run dev:docker:down
 
 ### Tests E2E
 
-Les tests E2E (Playwright) tournent contre un Grist Docker dédié séparé de celui de développement. La configuration est dans `.env.e2e`.
+Les tests E2E (Playwright) tournent contre un Grist Docker dédié séparé de celui de développement. La configuration est dans `.env.e2e`. Pour en savoir plus sur la mise en place des tests E2E, voir [e2e/README.md](e2e/README.md).
 
-1. Récupérer le modèle de document `e2e/template-approbiom.grist`, qui n'est pas versionné (voir [e2e/README.md](e2e/README.md)).
-
-2. Lancer le Grist E2E :
+1. Lancer le Grist E2E :
 
 ```bash
 pnpm run test:e2e:up
 ```
 
-3. Lancer les tests (Playwright démarre lui-même le serveur Vite) :
+2. Lancer les tests (Playwright démarre lui-même le serveur Vite) :
 
 ```bash
 pnpm run test:e2e
 ```
 
-4. Arrêter le Grist E2E :
+3. Arrêter le Grist E2E :
 
 ```bash
 pnpm run test:e2e:down

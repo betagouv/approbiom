@@ -8,23 +8,9 @@ This template contains the structure of Approbiom Grist document without the rea
 
 `template-approbiom.grist` document must be updated by developers whenever the structure (tables, columns, columns type, columns formula, pages content, etc.) of Approbiom Grist production document is modified.
 
-After each export, point the custom widgets to the local Vite server instead of GitHub Pages:
-
-```bash
-sqlite3 e2e/template-approbiom.grist "update _grist_Views_section set options = replace(replace(options, 'https://betagouv.github.io/approbiom/prod/', 'http://localhost:5173/'), 'https://betagouv.github.io/approbiom/staging/', 'http://localhost:5173/')"
-```
-
-Then store the attachments inside the document. The production document uses Grist.gouv's external attachment store, which the local Grist does not have: attachments would not be saved, and the document would not be self-contained.
-
-```bash
-sqlite3 e2e/template-approbiom.grist "update _grist_DocInfo set documentSettings = json_remove(documentSettings, '$.attachmentStoreId')"
-```
-
-This is the same as choosing "Internal" in Grist's document settings, under "Attachment storage".
-
 The template is versioned (see `e2e/template-approbiom-version.md`).
 
-## How to update the Approbiom template document ?
+## How to update the Approbiom template document
 
 1. Export it from Grist.gouv with "Download document" → "template" (structure only, no data)
 2. Update `e2e/template-approbiom-version.md`.
@@ -47,3 +33,25 @@ The template is versioned (see `e2e/template-approbiom-version.md`).
 `pnpm run test:e2e:seed` writes them into `e2e/template-approbiom.grist`. It needs the E2E Grist (`pnpm run test:e2e:up`): it imports the template, adds the data through the Grist API, downloads the result over the template, then deletes the imported document.
 
 The script refuses a template that already has plans: to change the seed data, start again from a freshly exported template.
+
+## User journeys
+
+E2E tests translate the user journeys written in natural language. To share one document between the business and technical teams, the `e2e/journeys/write-journeys.ts` script generates these journeys from the code of the Playwright tests, without running them.
+
+Conventions:
+
+- `test.describe('Widget …')`: the widget under test.
+- Annotation `{ type: 'Prérequis', description: '…' }`, in the second argument of `test.describe` or `test`: the prerequisites (for example, the Grist page to start from).
+- `test('…')`: a journey, whose title says what must work.
+- `test.step('1. …')`: a numbered action of the journey.
+- `test.step('Résultat attendu : …')`: what must be observed.
+
+Write the steps in the test itself: steps inside a helper function do not appear in the documentation.
+
+To generate the journeys:
+
+```bash
+pnpm run test:e2e:docs
+```
+
+The script writes the journeys in the "Tests E2E" section of each widget's README, between the `<!-- e2e-journeys:start -->` and `<!-- e2e-journeys:end -->` markers. Do not edit this section by hand: run the command again after each change to the tests.
