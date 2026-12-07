@@ -11,6 +11,7 @@ import type { SiretLookup } from '@shared/core/application/services/find-entrepr
 import type { ExtractedLineChanges } from '@shared/core/application/ports/extracted-approvisionnement'
 import type { Attachment } from '@shared/core/domain/entities/attachment'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import { fournisseurLabel } from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import {
     NON_VERIFIEE,
@@ -92,6 +93,12 @@ export default function Verification({
             departements.map(({ dep, libelle }) => [dep, `${libelle} (${dep})`])
         )
     )
+    const denominationBySiret = new Map(
+        referentiels.entreprises.map(({ siret, denomination }) => [
+            siret,
+            denomination,
+        ])
+    )
     const verifiedCount = countVerified(lines)
     const canImport = lines.length > 0 && verifiedCount === lines.length
     const approvisionnementCount = lines.flatMap((line) =>
@@ -136,7 +143,10 @@ export default function Verification({
             id: 'fournisseur',
             header: 'Fournisseur',
             render: ({ derived }) =>
-                derived.matchedFournisseur?.denomination ?? (
+                fournisseurLabel(
+                    derived.matchedFournisseur ?? undefined,
+                    denominationBySiret
+                ) ?? (
                     <span className="verification__mention">
                         {FOURNISSEUR_NOT_GIVEN}
                     </span>

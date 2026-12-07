@@ -10,6 +10,7 @@ import {
     getCrbsInstructeurs,
     getDepartementOptions,
     getFilteredRows,
+    getFournisseurOptions,
     getStatutOptions,
     getUsageOptions,
     SANS_CRB_LABEL,
@@ -395,5 +396,41 @@ describe('getFilteredRows, by CRB instructeur', () => {
 
     it('keeps every plan while no CRB is picked', () => {
         expect(getFilteredRows(crbPlans, { crbs: [] })).toEqual(crbPlans)
+    })
+})
+
+const scierie = {
+    key: 'entreprise|11111111111111',
+    label: 'Scierie Exemple',
+}
+const holzwerk = {
+    key: 'sans-siret|Holzwerk Fiktiv',
+    label: 'Holzwerk Fiktiv',
+}
+
+describe('getFournisseurOptions', () => {
+    it('offers each fournisseur once, sans SIRET included, in French order', () => {
+        expect(
+            getFournisseurOptions([
+                plan({ id: 1, fournisseurs: [scierie, holzwerk] }),
+                plan({ id: 2, fournisseurs: [scierie] }),
+            ])
+        ).toEqual([
+            { value: holzwerk.key, label: 'Holzwerk Fiktiv' },
+            { value: scierie.key, label: 'Scierie Exemple' },
+        ])
+    })
+})
+
+describe('getFilteredRows, by fournisseur', () => {
+    it('keeps the plans supplied by a fournisseur sans SIRET that was picked', () => {
+        const supplied = plan({ id: 1, fournisseurs: [holzwerk] })
+
+        expect(
+            getFilteredRows(
+                [supplied, plan({ id: 2, fournisseurs: [scierie] })],
+                { fournisseurs: [holzwerk.key] }
+            )
+        ).toEqual([supplied])
     })
 })

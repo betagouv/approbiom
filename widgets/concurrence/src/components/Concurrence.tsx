@@ -11,6 +11,10 @@ import type {
     ReferentielGeoPort,
 } from '@shared/core/application/ports/referentiel-geo'
 import {
+    fournisseurKey,
+    normalizeFournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
+import {
     getProvenanceLabel,
     PAYS_ETRANGER,
 } from '@shared/core/domain/value-objects/provenance'
@@ -20,6 +24,7 @@ import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { ConcurrenceRow } from '../load-concurrence'
 import {
     buildPlansConcurrents,
+    getFournisseurOptions,
     type GetIsApprovisionnementRetenu,
 } from '../build-plans-concurrents'
 import ConcurrenceTable from './ConcurrenceTable'
@@ -51,7 +56,7 @@ export default function Concurrence({
 }: Props) {
     const [ressource, setRessource] = useState<string[]>([])
     const [provenances, setProvenances] = useState<string[]>([])
-    const [fournisseurs, setFournisseurs] = useState<Entreprise['siret'][]>([])
+    const [fournisseurs, setFournisseurs] = useState<string[]>([])
     const [planStatut, setPlanStatut] =
         useState<PlanDApprovisionnement['statut'][]>(INITIAL_PLAN_STATUT)
 
@@ -66,12 +71,10 @@ export default function Concurrence({
         approvisionnementsByPlanAndRessource,
         (item) => item.ressource
     )
-    const fournisseurOptions = entreprises
-        .map((entreprise) => ({
-            value: entreprise.siret,
-            label: entreprise.denomination || entreprise.siret,
-        }))
-        .toSorted((a, b) => byLabel(a.label, b.label))
+    const fournisseurOptions = getFournisseurOptions(
+        entreprises,
+        approvisionnementsByPlanAndRessource
+    )
 
     const denominationBySiret = useMemo(
         () => new Map(entreprises.map((e) => [e.siret, e.denomination])),
@@ -135,8 +138,11 @@ export default function Concurrence({
                         getProvenanceLabel(approvisionnement.provenance)
                     )) &&
                 (fournisseurs.length === 0 ||
-                    (approvisionnement.fournisseur !== undefined &&
-                        fournisseurs.includes(approvisionnement.fournisseur))),
+                    fournisseurs.includes(
+                        fournisseurKey(
+                            normalizeFournisseur(approvisionnement.fournisseur)
+                        )
+                    )),
             [provenances, fournisseurs]
         )
 

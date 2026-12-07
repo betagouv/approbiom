@@ -107,7 +107,7 @@ export function createGristExtractedApprovisionnementAdapter(): ExtractedApprovi
                     return toExtractedApprovisionnement(
                         row,
                         attachment.name,
-                        entreprise && toEntreprise(entreprise),
+                        entreprise && toEntreprise(entreprise).siret,
                         ressource && toRessource(ressource, MATCHED_RESSOURCE)
                     )
                 })

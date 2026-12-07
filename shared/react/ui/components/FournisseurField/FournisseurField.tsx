@@ -5,6 +5,13 @@ import Combobox, {
 } from '@shared/react/ui/components/Combobox'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
+import {
+    fournisseurKey,
+    normalizeFournisseur,
+    SANS_SIRET,
+    siretOf,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import { digitsOf, formatSiret } from '@shared/core/domain/value-objects/siret'
 import { isNumericQuery } from './siret'
 import NewFournisseurPanel from './NewFournisseurPanel'
@@ -13,7 +20,7 @@ export const FOURNISSEUR_NOT_GIVEN = 'Non renseigné'
 
 export type FournisseurFieldProps = {
     entreprises: readonly Entreprise[]
-    value: Entreprise['siret'] | undefined
+    value: Fournisseur | undefined
     onChange: (entreprise: Entreprise | undefined) => void
     onCreate: (entreprise: Entreprise) => Promise<void>
     findEntrepriseBySiret: (siret: string) => Promise<SiretLookup>
@@ -23,7 +30,7 @@ export type FournisseurFieldProps = {
 
 export default function FournisseurField({
     entreprises: allEntreprises,
-    value,
+    value: givenValue,
     onChange,
     onCreate,
     findEntrepriseBySiret,
@@ -38,18 +45,32 @@ export default function FournisseurField({
     const [created, setCreated] = useState<Entreprise | null>(null)
     const [cleared, setCleared] = useState(false)
 
+    const value = normalizeFournisseur(givenValue)
+    const siret = siretOf(value)
+    // Shown as a choice of its own, so that it can be seen and cleared.
+    const sansSiretOption =
+        value?.type === SANS_SIRET
+            ? {
+                  value: fournisseurKey(value),
+                  label: `${value.denomination} — sans SIRET`,
+              }
+            : undefined
+
     // Rows of the Entreprise table without a name cannot be told apart, and
     // may share a SIRET with a named one.
     const entreprises = allEntreprises.filter(({ denomination }) =>
         denomination.trim()
     )
 
-    const options = [...entreprises]
-        .sort((a, b) => a.denomination.localeCompare(b.denomination, 'fr'))
-        .map((entreprise) => ({
-            value: entreprise.siret,
-            label: `${entreprise.denomination} — ${entreprise.siret}`,
-        }))
+    const options = [
+        ...(sansSiretOption ? [sansSiretOption] : []),
+        ...[...entreprises]
+            .sort((a, b) => a.denomination.localeCompare(b.denomination, 'fr'))
+            .map((entreprise) => ({
+                value: entreprise.siret,
+                label: `${entreprise.denomination} — ${entreprise.siret}`,
+            })),
+    ]
 
     const isKnownSiret = (query: string) =>
         isNumericQuery(query) &&
@@ -72,7 +93,7 @@ export default function FournisseurField({
     }
 
     const shownMessage: ComboboxMessage | undefined =
-        created && created.siret === value
+        created && created.siret === siret
             ? {
                   severity: 'valid',
                   text: `Fournisseur « ${created.denomination} » ajouté et sélectionné.`,
@@ -99,16 +120,24 @@ export default function FournisseurField({
                     hint="Recherchez par dénomination ou par SIRET. S'il n'existe pas, vous pouvez l'ajouter."
                     placeholder={FOURNISSEUR_NOT_GIVEN}
                     options={options}
-                    value={cleared ? null : (value ?? null)}
-                    onChange={(siret) => {
-                        if (siret === null) {
+                    value={
+                        cleared
+                            ? null
+                            : (sansSiretOption?.value ?? siret ?? null)
+                    }
+                    onChange={(option) => {
+                        if (option === null) {
                             setCleared(true)
+                            return
+                        }
+                        if (option === sansSiretOption?.value) {
+                            setCleared(false)
                             return
                         }
 
                         choose(
                             entreprises.find(
-                                (entreprise) => entreprise.siret === siret
+                                (entreprise) => entreprise.siret === option
                             )
                         )
                     }}

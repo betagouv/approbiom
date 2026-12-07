@@ -14,6 +14,10 @@ import {
     toApprovisionnements,
     type ExtractedApprovisionnement,
 } from './extracted-approvisionnement'
+import {
+    fournisseurEntreprise,
+    SANS_SIRET,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const RESSOURCE = {
     code: '1A-PFA',
@@ -119,10 +123,7 @@ describe('toApprovisionnements', () => {
                 confidence: 'Explicite',
                 unrecognized: [],
             },
-            matchedFournisseur: {
-                siret: '00000000000001',
-                denomination: 'BOIS FICTIF ENERGIE',
-            },
+            matchedFournisseur: fournisseurEntreprise('00000000000001'),
             ...changes,
         })
 
@@ -130,7 +131,7 @@ describe('toApprovisionnements', () => {
         expect(toApprovisionnements(twoProvenances(), 30, 341)).toEqual([
             {
                 planDApprovisionnement: 30,
-                fournisseur: '00000000000001',
+                fournisseur: fournisseurEntreprise('00000000000001'),
                 ressource: '1A-PFA',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
                 tonnageTotal: 600,
@@ -141,7 +142,7 @@ describe('toApprovisionnements', () => {
             },
             {
                 planDApprovisionnement: 30,
-                fournisseur: '00000000000001',
+                fournisseur: fournisseurEntreprise('00000000000001'),
                 ressource: '1A-PFA',
                 provenance: { source: PAYS_ETRANGER, libelle: 'Espagne' },
                 tonnageTotal: 400,
@@ -174,6 +175,36 @@ describe('toApprovisionnements', () => {
     it('leaves the fournisseur out when none was chosen', () => {
         const [approvisionnement] = toApprovisionnements(
             twoProvenances({ matchedFournisseur: null }),
+            30,
+            341
+        )
+
+        expect(approvisionnement.fournisseur).toBeUndefined()
+    })
+
+    it('carries a fournisseur sans SIRET, trimmed', () => {
+        const [approvisionnement] = toApprovisionnements(
+            twoProvenances({
+                matchedFournisseur: {
+                    type: SANS_SIRET,
+                    denomination: ' Holzwerk Fiktiv ',
+                },
+            }),
+            30,
+            341
+        )
+
+        expect(approvisionnement.fournisseur).toEqual({
+            type: SANS_SIRET,
+            denomination: 'Holzwerk Fiktiv',
+        })
+    })
+
+    it('leaves the fournisseur out for a blank dénomination', () => {
+        const [approvisionnement] = toApprovisionnements(
+            twoProvenances({
+                matchedFournisseur: { type: SANS_SIRET, denomination: ' ' },
+            }),
             30,
             341
         )

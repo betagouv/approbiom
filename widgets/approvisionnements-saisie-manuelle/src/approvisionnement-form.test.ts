@@ -10,11 +10,12 @@ import {
     toEditableFields,
     toForm,
 } from './approvisionnement-form'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const APPROVISIONNEMENT: Approvisionnement = {
     id: 4,
     planDApprovisionnement: 1,
-    fournisseur: '00000000000002',
+    fournisseur: fournisseurEntreprise('00000000000002'),
     ressource: '1A-PFA',
     provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
     tonnageTotal: 1200.5,
@@ -39,7 +40,7 @@ describe('parseTonnage', () => {
 describe('toForm', () => {
     it('fills the fields with the approvisionnement', () => {
         expect(toForm(APPROVISIONNEMENT)).toEqual({
-            fournisseur: '00000000000002',
+            fournisseur: fournisseurEntreprise('00000000000002'),
             ressource: '1A-PFA',
             provenance: 'Département français|19',
             tonnage: '1200,5',

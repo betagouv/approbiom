@@ -1,4 +1,5 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
+import type { Fournisseur } from '@shared/core/domain/value-objects/fournisseur'
 import {
     DEPARTEMENT_FRANCAIS,
     PAYS_ETRANGER,
@@ -7,7 +8,7 @@ import {
 import { isValidTonnage } from '@shared/core/domain/value-objects/tonnage'
 
 export type ApprovisionnementForm = {
-    fournisseur: string | undefined
+    fournisseur: Fournisseur | undefined
     ressource: string | null
     provenance: string | null
     tonnage: string

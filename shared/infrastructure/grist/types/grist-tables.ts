@@ -13,8 +13,6 @@ export const TABLE = {
         'Approvisionnement_summary_Plan_d_approvisionnement_Ressource',
     totalByRegionOuPays:
         'Approvisionnement_summary_Plan_d_approvisionnement_Region_francaise_ou_Pays_etranger_Ressource',
-    totalByFournisseur:
-        'Approvisionnement_summary_Fournisseur_Plan_d_approvisionnement_Ressource',
     totalByProvenance:
         'Approvisionnement_summary_Plan_d_approvisionnement_Provenance_Ressource',
     plan: 'Plan_d_approvisionnement',
@@ -49,6 +47,7 @@ export const COLUMNS = {
         'Departement_de_provenance', // Ref, null when the provenance is a country
         'Provenance', // Text: either the département code or the country libellé
         'Fournisseur',
+        'Denomination_entreprise_sans_siret',
         'Total_en_tMv_an_',
         'Source',
         'Hypothese',
@@ -59,7 +58,6 @@ export const COLUMNS = {
         ...TOTAL_COLUMNS,
         'Region_francaise_ou_Pays_etranger',
     ],
-    totalByFournisseur: [...TOTAL_COLUMNS, 'Fournisseur'],
     totalByProvenance: [...TOTAL_COLUMNS, 'Provenance'],
     plan: [
         'id',
@@ -115,6 +113,7 @@ export const COLUMNS = {
         'Document_repartition_par_provenance',
         'Document_donnees_additionnelles',
         'Fournisseur',
+        'Denomination_entreprise_sans_siret',
         'Ressource',
         'Repartition_par_provenance',
     ] as const satisfies readonly (keyof ExtractedApprovisionnementColumn)[],
@@ -146,6 +145,7 @@ export type ExtractedApprovisionnementColumn = {
     Document_repartition_par_provenance: string
     Document_donnees_additionnelles: string
     Fournisseur: number
+    Denomination_entreprise_sans_siret: string
     Ressource: number
     Repartition_par_provenance: string
 }

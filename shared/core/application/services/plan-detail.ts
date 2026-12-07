@@ -10,7 +10,12 @@ import type { Installation } from '@shared/core/domain/entities/installation'
 import type { Instruction } from '@shared/core/domain/entities/instruction'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
 import type { Region } from '@shared/core/domain/value-objects/region'
-import type { ApprovisionnementGroupedByPlanRessourceAndFournisseur } from '@shared/core/application/ports/approvisionnement'
+import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
+import {
+    fournisseurKey,
+    fournisseurLabel,
+    normalizeFournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import type { DepartementsByRegion } from '@shared/core/application/ports/referentiel-geo'
 import type { PlanDApprovisionnement as Plan } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import type { ApprovisionnementPort } from '@shared/core/application/ports/approvisionnement'
@@ -33,13 +38,19 @@ export type DemandeSubventionDetail = {
     instructions: readonly InstructionDetail[]
 }
 
+export type FournisseurDuPlan = {
+    /** Tells two fournisseurs apart: see `fournisseurKey`. */
+    key: string
+    label: string
+}
+
 export type PlanDetail = Plan & {
     installationNom: Installation['nom'] | null
     communeDeSituation: Commune['codeInsee'] | null
     departementDeSituation: Departement['dep'] | null
     installationRegion: Region['libelle'] | null
     demandesSubvention: readonly DemandeSubventionDetail[]
-    fournisseurs: readonly Entreprise[]
+    fournisseurs: readonly FournisseurDuPlan[]
 }
 
 export type PlanDetailSources = {
@@ -50,7 +61,10 @@ export type PlanDetailSources = {
     programmesAide: readonly ProgrammeAide[]
     instructions: readonly Instruction[]
     crbs: readonly Crb[]
-    approvisionnementsByFournisseur: readonly ApprovisionnementGroupedByPlanRessourceAndFournisseur[]
+    approvisionnements: readonly Pick<
+        Approvisionnement,
+        'planDApprovisionnement' | 'fournisseur'
+    >[]
     entreprises: readonly Entreprise[]
 }
 
@@ -119,37 +133,30 @@ function getDemandesByPlan({
 }
 
 function getFournisseursByPlan({
-    approvisionnementsByFournisseur,
+    approvisionnements,
     entreprises,
-}: Pick<
-    PlanDetailSources,
-    'approvisionnementsByFournisseur' | 'entreprises'
->): Map<Plan['id'], Entreprise[]> {
-    const entrepriseBySiret = new Map(
-        entreprises.map((entreprise) => [entreprise.siret, entreprise])
+}: Pick<PlanDetailSources, 'approvisionnements' | 'entreprises'>): Map<
+    Plan['id'],
+    FournisseurDuPlan[]
+> {
+    const denominationBySiret = new Map(
+        entreprises.map(({ siret, denomination }) => [siret, denomination])
     )
 
-    const fournisseursByPlan = new Map<Plan['id'], Entreprise[]>()
+    const fournisseursByPlan = new Map<Plan['id'], FournisseurDuPlan[]>()
 
-    for (const {
-        planDApprovisionnement,
-        fournisseur,
-    } of approvisionnementsByFournisseur) {
-        if (fournisseur === undefined) continue
+    for (const approvisionnement of approvisionnements) {
+        const fournisseur = normalizeFournisseur(approvisionnement.fournisseur)
+        const label = fournisseurLabel(fournisseur, denominationBySiret)
+        if (label === undefined) continue
 
-        const fournisseurs =
-            fournisseursByPlan.get(planDApprovisionnement) ?? []
-        // The summary has one row per ressource, so a fournisseur can repeat.
-        if (fournisseurs.some(({ siret }) => siret === fournisseur)) continue
+        const key = fournisseurKey(fournisseur)
+        const plan = approvisionnement.planDApprovisionnement
+        const fournisseurs = fournisseursByPlan.get(plan) ?? []
+        if (fournisseurs.some((known) => known.key === key)) continue
 
-        fournisseurs.push(
-            entrepriseBySiret.get(fournisseur) ?? {
-                siret: fournisseur,
-                denomination: '',
-            }
-        )
-
-        fournisseursByPlan.set(planDApprovisionnement, fournisseurs)
+        fournisseurs.push({ key, label })
+        fournisseursByPlan.set(plan, fournisseurs)
     }
 
     return fournisseursByPlan
@@ -173,7 +180,7 @@ export function composePlanDetails({
     programmesAide,
     instructions,
     crbs,
-    approvisionnementsByFournisseur,
+    approvisionnements,
     entreprises,
 }: PlanDetailSources): PlanDetail[] {
     const installationById = new Map(
@@ -193,7 +200,7 @@ export function composePlanDetails({
     })
 
     const fournisseursByPlan = getFournisseursByPlan({
-        approvisionnementsByFournisseur,
+        approvisionnements,
         entreprises,
     })
 
@@ -241,7 +248,7 @@ export async function getPlanDetails(
         programmesAide,
         instructions,
         crbs,
-        approvisionnementsByFournisseur,
+        approvisionnements,
         entreprises,
     ] = await Promise.all([
         ports.plans.list(),
@@ -251,7 +258,7 @@ export async function getPlanDetails(
         ports.programmesAide.list(),
         ports.instructions.list(),
         ports.crbs.list(),
-        ports.approvisionnements.listGroupedByPlanRessourceAndFournisseur(),
+        ports.approvisionnements.list(),
         ports.entreprises.list(),
     ])
 
@@ -263,7 +270,7 @@ export async function getPlanDetails(
         programmesAide,
         instructions,
         crbs,
-        approvisionnementsByFournisseur,
+        approvisionnements,
         entreprises,
     })
 }

@@ -11,7 +11,7 @@ import TagTypeDePlan from '@shared/react/ui/components/TagTypeDePlan'
 import TagUsage from '../TagUsage'
 import type { Crb } from '@shared/core/domain/entities/crb'
 import type { Departement } from '@shared/core/domain/value-objects/departement'
-import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import type { FournisseurDuPlan } from '@shared/core/application/services/plan-detail'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
 import type {
     DepartementsByRegion,
@@ -127,7 +127,9 @@ export default function PageAccueil({
     const [appelsAProjet, setAppelsAProjet] = useState<
         ProgrammeAide['appelAProjet'][]
     >([])
-    const [fournisseurs, setFournisseurs] = useState<Entreprise['siret'][]>([])
+    const [fournisseurs, setFournisseurs] = useState<
+        FournisseurDuPlan['key'][]
+    >([])
     const [crbs, setCrbs] = useState<Crb['id'][]>([])
 
     const columns = useMemo(

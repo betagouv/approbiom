@@ -1,6 +1,13 @@
 import type { ApprovisionnementGroupedByPlanAndRessource } from '@shared/core/application/ports/approvisionnement'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import {
+    ENTREPRISE,
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    normalizeFournisseur,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
+import {
     DEPARTEMENT_FRANCAIS,
     PAYS_ETRANGER,
     type Provenance,
@@ -29,6 +36,18 @@ export function fournisseurSiret(
     const siret = asText(lookup(index, ref)?.Siret)
 
     return siret === '' ? undefined : siret
+}
+
+/** The Ref wins over the dénomination, which only names a fournisseur sans SIRET. */
+export function toFournisseur(
+    entreprises: Map<number, GristRow>,
+    row: GristRow
+): Fournisseur | undefined {
+    const siret = fournisseurSiret(entreprises, row.Fournisseur)
+
+    return siret === undefined
+        ? fournisseurSansSiret(asString(row.Denomination_entreprise_sans_siret))
+        : fournisseurEntreprise(siret)
 }
 
 export const ressourceCode = (
@@ -176,11 +195,17 @@ export function toCells(
     if (tonnageTotal !== undefined) cells.Total_en_tMv_an_ = tonnageTotal
 
     const given = (field: keyof Approvisionnement) => field in approvisionnement
-    if (given('fournisseur'))
+    if (given('fournisseur')) {
+        const normalized = normalizeFournisseur(fournisseur)
         cells.Fournisseur =
-            fournisseur === undefined
-                ? 0
-                : refTo(entrepriseIdBySiret, fournisseur, TABLE.entreprise)
+            normalized?.type === ENTREPRISE
+                ? refTo(entrepriseIdBySiret, normalized.siret, TABLE.entreprise)
+                : 0
+        cells.Denomination_entreprise_sans_siret =
+            normalized?.type === ENTREPRISE
+                ? ''
+                : (normalized?.denomination ?? '')
+    }
     if (given('additionalDataFromDocument'))
         cells.Donnees_additionnelles_provenant_du_document =
             additionalDataFromDocument ?? ''

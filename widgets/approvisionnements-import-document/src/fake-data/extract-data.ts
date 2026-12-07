@@ -1,5 +1,5 @@
 import type { MatchReferences } from '@shared/core/application/ports/document-extractor-approvisionnement'
-import { matchFournisseur } from '@shared/infrastructure/import-bcib-bciat/match-fournisseur'
+import { matchFournisseurEntreprise } from '@shared/infrastructure/import-bcib-bciat/match-fournisseur'
 import { matchRessource } from '@shared/infrastructure/import-bcib-bciat/match-ressource'
 import { fakeReadLines } from './extracted-lines'
 import type { ExtractedLine } from '@shared/core/domain/entities/extracted-approvisionnement'
@@ -32,7 +32,7 @@ export function fakeExtractDataFromDocument(
                             read,
                             derived: {
                                 parsedProvenance: provenanceParseResults,
-                                matchedFournisseur: matchFournisseur(
+                                matchedFournisseur: matchFournisseurEntreprise(
                                     read.supplier,
                                     entreprises
                                 ),

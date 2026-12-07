@@ -3,6 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import FournisseurField from './FournisseurField'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const VALLON = {
     siret: '00000000000003',
@@ -13,7 +18,7 @@ const PLATEAU = {
     denomination: 'BOIS FICTIF DU PLATEAU',
 }
 
-function renderField(value?: Entreprise['siret']) {
+function renderField(value?: Fournisseur) {
     const onChange = vi.fn()
     const onCreate = vi.fn<(entreprise: Entreprise) => Promise<void>>(() =>
         Promise.resolve()
@@ -32,7 +37,9 @@ function renderField(value?: Entreprise['siret']) {
                 entreprises={entreprises}
                 value={current}
                 onChange={(entreprise) => {
-                    setCurrent(entreprise?.siret)
+                    setCurrent(
+                        entreprise && fournisseurEntreprise(entreprise.siret)
+                    )
                     onChange(entreprise)
                 }}
                 onCreate={async (entreprise) => {
@@ -65,8 +72,37 @@ const optionTexts = () =>
 afterEach(cleanup)
 
 describe('FournisseurField', () => {
+    it('shows a fournisseur sans SIRET by its dénomination', () => {
+        renderField(fournisseurSansSiret('Holzwerk Fiktiv GmbH'))
+
+        expect(input().value).toBe('Holzwerk Fiktiv GmbH — sans SIRET')
+    })
+
+    it('clears a fournisseur sans SIRET back to non renseigné', () => {
+        const { onChange } = renderField(
+            fournisseurSansSiret('Holzwerk Fiktiv GmbH')
+        )
+
+        fireEvent.click(screen.getByRole('button', { name: /^Effacer « / }))
+        fireEvent.blur(input())
+
+        expect(onChange).toHaveBeenLastCalledWith(undefined)
+        expect(input().value).toBe('')
+    })
+
+    it('replaces a fournisseur sans SIRET with the entreprise chosen', () => {
+        const { onChange } = renderField(
+            fournisseurSansSiret('Holzwerk Fiktiv GmbH')
+        )
+
+        type('vallon')
+        fireEvent.keyDown(input(), { key: 'Enter' })
+
+        expect(onChange).toHaveBeenLastCalledWith(VALLON)
+    })
+
     it('leaves the fournisseur out once cleared, and says so when left', () => {
-        const { onChange } = renderField(VALLON.siret)
+        const { onChange } = renderField(fournisseurEntreprise(VALLON.siret))
 
         fireEvent.click(screen.getByRole('button', { name: /^Effacer « / }))
 
@@ -81,7 +117,7 @@ describe('FournisseurField', () => {
     })
 
     it('keeps the fournisseur while another one is searched for', () => {
-        const { onChange } = renderField(VALLON.siret)
+        const { onChange } = renderField(fournisseurEntreprise(VALLON.siret))
 
         type('BOIS')
 

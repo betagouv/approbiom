@@ -1,5 +1,6 @@
 import type { ApprovisionnementPort } from '@shared/core/application/ports/approvisionnement'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import {
     DEPARTEMENT_FRANCAIS,
@@ -71,7 +72,10 @@ export const FAKE_APPROVISIONNEMENTS: readonly Approvisionnement[] = SEED.map(
     ) => ({
         id: index + 1,
         planDApprovisionnement,
-        fournisseur,
+        fournisseur:
+            fournisseur === undefined
+                ? undefined
+                : fournisseurEntreprise(fournisseur),
         ressource,
         provenance,
         tonnageTotal,
@@ -124,6 +128,5 @@ export function createFakeApprovisionnementPort(
         listGroupedByPlanAndRessource: () => Promise.resolve([]),
         listGroupedByPlanRessourceAndRegionOuPays: () => Promise.resolve([]),
         listGroupedByPlanRessourceAndProvenance: () => Promise.resolve([]),
-        listGroupedByPlanRessourceAndFournisseur: () => Promise.resolve([]),
     }
 }

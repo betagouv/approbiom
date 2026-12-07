@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenance'
 import { createFakeApprovisionnementPort } from './approvisionnements'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const STORED: Approvisionnement = {
     id: 4,
     planDApprovisionnement: 1,
-    fournisseur: '00000000000002',
+    fournisseur: fournisseurEntreprise('00000000000002'),
     ressource: '1A-PFA',
     provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
     tonnageTotal: 2400,
@@ -32,7 +33,7 @@ describe('createFakeApprovisionnementPort', () => {
         const port = createFakeApprovisionnementPort([STORED])
 
         await port.update(4, {
-            fournisseur: '00000000000003',
+            fournisseur: fournisseurEntreprise('00000000000003'),
             ressource: '2B-CIB',
             provenance: { source: DEPARTEMENT_FRANCAIS, code: '87' },
             tonnageTotal: 300,
@@ -42,7 +43,7 @@ describe('createFakeApprovisionnementPort', () => {
             {
                 id: 4,
                 planDApprovisionnement: 1,
-                fournisseur: '00000000000003',
+                fournisseur: fournisseurEntreprise('00000000000003'),
                 ressource: '2B-CIB',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '87' },
                 tonnageTotal: 300,

@@ -14,13 +14,13 @@ import { COLUMNS, TABLE } from '../../types/grist-tables'
 import {
     asText,
     FRANCE,
-    fournisseurSiret,
     PAYS_DE_PROVENANCE,
     readPaysDeProvenanceColumn,
     readReferencedTables,
     ressourceCode,
     sourceFile,
     toCells,
+    toFournisseur,
     toGroup,
     toProvenance,
 } from './utils'
@@ -63,7 +63,7 @@ export function createGristApprovisionnementPort(): ApprovisionnementPort {
                     asNumber(row.Plan_d_approvisionnement) ?? 0,
                 ressource: ressourceCode(ressourceById, row.Ressource),
                 provenance: toProvenance(row, departementById),
-                fournisseur: fournisseurSiret(entrepriseById, row.Fournisseur),
+                fournisseur: toFournisseur(entrepriseById, row),
                 tonnageTotal: asNumber(row.Total_en_tMv_an_) ?? 0,
                 source: sourceFile(attachments, row.Source),
                 hypothese: asBoolean(row.Hypothese),
@@ -157,21 +157,6 @@ export function createGristApprovisionnementPort(): ApprovisionnementPort {
             return rows.map((row) => ({
                 ...toGroup(row, ressources),
                 regionOuPays: asString(row.Region_francaise_ou_Pays_etranger),
-            }))
-        },
-
-        async listGroupedByPlanRessourceAndFournisseur() {
-            const { rows, ressources } = await readTotals(
-                TABLE.totalByFournisseur,
-                COLUMNS.totalByFournisseur
-            )
-            const entrepriseById = byRowId(
-                await fetchRowsOnce(TABLE.entreprise, COLUMNS.entreprise)
-            )
-
-            return rows.map((row) => ({
-                ...toGroup(row, ressources),
-                fournisseur: fournisseurSiret(entrepriseById, row.Fournisseur),
             }))
         },
 

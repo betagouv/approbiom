@@ -10,6 +10,7 @@ import Modal from '@shared/react/ui/components/Modal'
 import Select, { type SelectItem } from '@shared/react/ui/components/Select'
 import Toggle from '@shared/react/ui/components/Toggle'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import {
     DEPARTEMENT_FRANCAIS,
@@ -152,7 +153,11 @@ export default function ApprovisionnementModal({
                         entreprises={entreprises}
                         value={form.fournisseur}
                         onChange={(entreprise) =>
-                            set({ fournisseur: entreprise?.siret })
+                            set({
+                                fournisseur:
+                                    entreprise &&
+                                    fournisseurEntreprise(entreprise.siret),
+                            })
                         }
                         onCreate={onCreateEntreprise}
                         findEntrepriseBySiret={findEntrepriseBySiret}

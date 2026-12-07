@@ -3,7 +3,10 @@ import {
     type Provenance,
 } from '@shared/core/domain/value-objects/provenance'
 import type { Attachment } from '@shared/core/domain/entities/attachment'
-import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import {
+    fournisseurKey,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import type { PlanDApprovisionnement } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import type { Ressource } from '@shared/core/domain/value-objects/ressource'
 
@@ -12,7 +15,7 @@ export type Approvisionnement = {
     planDApprovisionnement: PlanDApprovisionnement['id']
     ressource: Ressource['code']
     provenance: Provenance
-    fournisseur?: Entreprise['siret']
+    fournisseur?: Fournisseur
     tonnageTotal: number
     additionalDataFromDocument?: string
     source?: Attachment['id']
@@ -30,7 +33,7 @@ export const duplicateKey = ({
     ressource,
     provenance,
 }: Pick<Approvisionnement, 'fournisseur' | 'ressource' | 'provenance'>) =>
-    `${fournisseur ?? ''}|${ressource}|${provenanceKey(provenance)}`
+    `${fournisseurKey(fournisseur)}|${ressource}|${provenanceKey(provenance)}`
 
 export function duplicatedKeys(
     approvisionnements: readonly Approvisionnement[]

@@ -1,6 +1,9 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import type { Attachment } from '@shared/core/domain/entities/attachment'
-import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import {
+    normalizeFournisseur,
+    type Fournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import type { Ressource } from '@shared/core/domain/value-objects/ressource'
 import {
     VERIFIEE,
@@ -32,7 +35,7 @@ export type ExtractedLine = {
     read: ReadLine
     derived: {
         parsedProvenance: ProvenanceParseResults
-        matchedFournisseur: Entreprise | null
+        matchedFournisseur: Fournisseur | null
         matchedRessource: MatchedRessource | null
     }
 }
@@ -86,7 +89,7 @@ export function toApprovisionnements(
 
     return parsedProvenance.distribution.map((repartition) => ({
         planDApprovisionnement: plan,
-        fournisseur: matchedFournisseur?.siret,
+        fournisseur: normalizeFournisseur(matchedFournisseur),
         ressource: matchedRessource.code,
         provenance: toProvenance(repartition),
         tonnageTotal: (line.read.tonnage * repartition.percentage) / 100,

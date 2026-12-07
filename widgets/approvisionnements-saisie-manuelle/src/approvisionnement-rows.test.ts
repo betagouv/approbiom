@@ -7,6 +7,7 @@ import {
 } from '@shared/core/domain/value-objects/provenance'
 import { toApprovisionnementRows } from './approvisionnement-rows'
 import type { Referentiels } from './referentiels'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const REFERENTIELS: Referentiels = {
     entreprises: [
@@ -49,7 +50,10 @@ function approvisionnement(
     return {
         id: nextId++,
         planDApprovisionnement: 1,
-        fournisseur,
+        fournisseur:
+            fournisseur === undefined
+                ? undefined
+                : fournisseurEntreprise(fournisseur),
         ressource,
         provenance,
         tonnageTotal,
@@ -162,6 +166,20 @@ describe('toApprovisionnementRows', () => {
             ressource: 'XX',
             provenance: '2A',
         })
+    })
+
+    it('names a fournisseur sans SIRET by its dénomination', () => {
+        const [row] = rowsOf([
+            {
+                ...approvisionnement(undefined, '1A-PFA', departement('19')),
+                fournisseur: {
+                    type: 'sans-siret',
+                    denomination: 'Holzwerk Fiktiv GmbH',
+                },
+            },
+        ])
+
+        expect(row.fournisseur).toBe('Holzwerk Fiktiv GmbH')
     })
 
     it('sorts by ressource, then provenance, then fournisseur', () => {

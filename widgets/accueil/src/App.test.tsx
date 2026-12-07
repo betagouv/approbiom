@@ -63,7 +63,6 @@ function fakePorts(overrides: Partial<AccueilPorts> = {}): AccueilPorts {
             listGroupedByPlanAndRessource: rows([]),
             listGroupedByPlanRessourceAndRegionOuPays: rows([]),
             listGroupedByPlanRessourceAndProvenance: rows([]),
-            listGroupedByPlanRessourceAndFournisseur: rows([]),
         },
         ressources: { list: rows([]) },
         entreprises: { list: rows([]), create: () => Promise.resolve() },
@@ -604,7 +603,6 @@ describe('App', () => {
                         ]),
                         listGroupedByPlanRessourceAndRegionOuPays: rows([]),
                         listGroupedByPlanRessourceAndProvenance: rows([]),
-                        listGroupedByPlanRessourceAndFournisseur: rows([]),
                     },
                     ressources: {
                         list: rows([

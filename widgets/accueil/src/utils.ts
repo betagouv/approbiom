@@ -1,6 +1,5 @@
 import type { Crb } from '@shared/core/domain/entities/crb'
 import type { Departement } from '@shared/core/domain/value-objects/departement'
-import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
 import type {
     DepartementsByRegion,
@@ -9,6 +8,7 @@ import type {
 import type { PlanDApprovisionnement as Plan } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import {
     getAppelsAProjet,
+    type FournisseurDuPlan,
     type PlanDetail,
 } from '@shared/core/application/services/plan-detail'
 import type {
@@ -34,7 +34,7 @@ export type PlanFilters = {
     usages?: readonly string[]
     departements?: readonly Departement['dep'][]
     appelsAProjet?: readonly ProgrammeAide['appelAProjet'][]
-    fournisseurs?: readonly Entreprise['siret'][]
+    fournisseurs?: readonly FournisseurDuPlan['key'][]
     crbs?: readonly Crb['id'][]
 }
 
@@ -84,7 +84,7 @@ export function getFilteredRows(
             ) &&
             matchesAnySelection(
                 fournisseurs,
-                row.fournisseurs.map(({ siret }) => siret)
+                row.fournisseurs.map(({ key }) => key)
             ) &&
             matchesAnySelection(
                 crbs,
@@ -152,14 +152,13 @@ export function getAppelAProjetOptions(
 
 export function getFournisseurOptions(
     rows: readonly PlanDetail[]
-): MultiSelectOption<Entreprise['siret']>[] {
-    const labelBySiret = new Map<Entreprise['siret'], string>()
+): MultiSelectOption<FournisseurDuPlan['key']>[] {
+    const labelByKey = new Map<FournisseurDuPlan['key'], string>()
 
     for (const { fournisseurs } of rows)
-        for (const { siret, denomination } of fournisseurs)
-            labelBySiret.set(siret, denomination || siret)
+        for (const { key, label } of fournisseurs) labelByKey.set(key, label)
 
-    return [...labelBySiret]
+    return [...labelByKey]
         .map(([value, label]) => ({ value, label }))
         .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
