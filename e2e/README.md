@@ -13,13 +13,14 @@ The template is versioned (see `e2e/template-approbiom-version.md`).
 ## How to update the Approbiom template document
 
 1. Export it from Grist.gouv with "Download document" → "template" (structure only, no data)
-2. Update `e2e/template-approbiom-version.md`.
+2. Update `e2e/template-approbiom-version.md`, with the download date and time.
 3. Add the reference tables
     - Meta_Ressource
     - INSEE_Commune
     - INSEE_Departement
     - INSEE_Region
-    - Usage_principal
+    - Usage_Principal
+    - Usage
     - Type_d_installation
 4. Replace all widget URLs with local URLs.
 5. Set the attachment storage to internal.
