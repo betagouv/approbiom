@@ -12,6 +12,7 @@ export type ApprovisionnementRow = {
     fournisseur: string | null
     ressource: string
     provenance: string
+    hypothese: boolean
     tonnage: number
     // Null for an approvisionnement typed in by hand.
     source: string | null
@@ -57,6 +58,7 @@ export function toApprovisionnementRows(
                 provenance,
                 tonnageTotal,
                 source,
+                hypothese,
             } = approvisionnement
 
             return {
@@ -73,6 +75,7 @@ export function toApprovisionnementRows(
                             ? provenance.libelle
                             : (departementLabels.get(provenance.code) ??
                               provenance.code),
+                    hypothese: hypothese ?? false,
                     tonnage: tonnageTotal,
                     source:
                         source === undefined

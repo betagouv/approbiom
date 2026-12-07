@@ -79,6 +79,22 @@ describe('toApprovisionnementRows', () => {
         })
     })
 
+    it('tells whether the provenance is a hypothesis', () => {
+        const rows = rowsOf([
+            approvisionnement('00000000000001', '1A-PFA', departement('19')),
+            {
+                ...approvisionnement(
+                    '00000000000001',
+                    '1A-PFA',
+                    departement('87')
+                ),
+                hypothese: true,
+            },
+        ])
+
+        expect(rows.map(({ hypothese }) => hypothese)).toEqual([false, true])
+    })
+
     it('names the document an approvisionnement was imported from', () => {
         const imported = {
             ...approvisionnement('00000000000001', '1A-PFA', departement('19')),

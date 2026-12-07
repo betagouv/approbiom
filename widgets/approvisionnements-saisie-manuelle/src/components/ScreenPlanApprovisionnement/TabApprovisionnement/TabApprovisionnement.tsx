@@ -55,7 +55,20 @@ const DATA_COLUMNS: readonly Column<ApprovisionnementRow>[] = [
             ),
     },
     { id: 'ressource', header: 'Ressource', render: (row) => row.ressource },
-    { id: 'provenance', header: 'Provenance', render: (row) => row.provenance },
+    {
+        id: 'provenance',
+        header: 'Provenance',
+        render: ({ provenance, hypothese }) => (
+            <div className="tab-approvisionnement__provenance">
+                {provenance}
+                {hypothese && (
+                    <Badge size="sm" status="warning">
+                        Hypothèse
+                    </Badge>
+                )}
+            </div>
+        ),
+    },
     {
         id: 'tonnage',
         header: (

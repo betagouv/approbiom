@@ -175,6 +175,19 @@ describe('TabApprovisionnement', () => {
         ).toBeTruthy()
     })
 
+    it('marks a provenance that is a hypothesis with a badge', () => {
+        renderTab([
+            approvisionnement(1, '19'),
+            { ...approvisionnement(2, '87'), hypothese: true },
+        ])
+
+        const badges = screen.getAllByText('Hypothèse')
+        expect(badges).toHaveLength(1)
+        expect(badges[0].closest('tr')?.textContent).toContain(
+            'Haute-Vienne (87)'
+        )
+    })
+
     describe('dupliquer', () => {
         it('creates a copy at once, leaving the approvisionnement as it is', async () => {
             const onDuplicate = vi.fn(() => Promise.resolve())
