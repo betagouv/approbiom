@@ -67,7 +67,11 @@ function getColumns(
         {
             id: 'nom-installation',
             header: 'Nom de l’installation',
-            render: (plan) => plan.installationNom ?? '—',
+            render: (plan) => (
+                <span className="accueil__nom-installation">
+                    {plan.installationNom ?? '—'}
+                </span>
+            ),
             sortBy: (plan) => plan.installationNom ?? '',
         },
         {
