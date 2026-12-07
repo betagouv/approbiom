@@ -9,12 +9,6 @@ export const METADATA_TABLE = {
 
 export const TABLE = {
     approvisionnement: 'Approvisionnement',
-    totalByPlanAndRessource:
-        'Approvisionnement_summary_Plan_d_approvisionnement_Ressource',
-    totalByRegionOuPays:
-        'Approvisionnement_summary_Plan_d_approvisionnement_Region_francaise_ou_Pays_etranger_Ressource',
-    totalByProvenance:
-        'Approvisionnement_summary_Plan_d_approvisionnement_Provenance_Ressource',
     plan: 'Plan_d_approvisionnement',
     installation: 'Installation',
     metaRessource: 'Meta_Ressource',
@@ -31,14 +25,6 @@ export const TABLE = {
     extractedApprovisionnement: 'Approvisionnement_extrait_d_un_document',
 } as const
 
-/** The columns every summary is keyed and measured by, whatever it groups on. */
-const TOTAL_COLUMNS = [
-    'Plan_d_approvisionnement',
-    'Ressource',
-    'Total_en_tMv_an_',
-    'Repartition',
-] as const
-
 export const COLUMNS = {
     approvisionnement: [
         'id',
@@ -53,12 +39,6 @@ export const COLUMNS = {
         'Hypothese',
         'Commentaire',
     ],
-    totalByPlanAndRessource: TOTAL_COLUMNS,
-    totalByRegionOuPays: [
-        ...TOTAL_COLUMNS,
-        'Region_francaise_ou_Pays_etranger',
-    ],
-    totalByProvenance: [...TOTAL_COLUMNS, 'Provenance'],
     plan: [
         'id',
         'Nom',

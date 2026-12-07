@@ -1,24 +1,6 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 
-export type ApprovisionnementGroupedByPlanAndRessource = Pick<
-    Approvisionnement,
-    'planDApprovisionnement' | 'ressource' | 'tonnageTotal'
-> & {
-    /** Between 0 and 1. */
-    repartition: number
-}
-
-export type ApprovisionnementGroupedByPlanRessourceAndRegionOuPays =
-    ApprovisionnementGroupedByPlanAndRessource & {
-        regionOuPays: string
-    }
-
-export type ApprovisionnementGroupedByPlanRessourceAndProvenance =
-    ApprovisionnementGroupedByPlanAndRessource & {
-        provenance: string
-    }
-
 export interface ApprovisionnementPort {
     list(): Promise<readonly Approvisionnement[]>
 
@@ -36,16 +18,4 @@ export interface ApprovisionnementPort {
     listPaysDeProvenance(): Promise<readonly Pays[]>
 
     addPaysDeProvenance(pays: Pays): Promise<void>
-
-    listGroupedByPlanAndRessource(): Promise<
-        readonly ApprovisionnementGroupedByPlanAndRessource[]
-    >
-
-    listGroupedByPlanRessourceAndRegionOuPays(): Promise<
-        readonly ApprovisionnementGroupedByPlanRessourceAndRegionOuPays[]
-    >
-
-    listGroupedByPlanRessourceAndProvenance(): Promise<
-        readonly ApprovisionnementGroupedByPlanRessourceAndProvenance[]
-    >
 }

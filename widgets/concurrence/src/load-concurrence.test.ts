@@ -31,20 +31,10 @@ const listRessources = vi.fn(() =>
 )
 
 /** Only what loadConcurrence reads; the other port methods are never called. */
-function ports(
-    totals: { planDApprovisionnement: number; ressource: string }[]
-): ConcurrencePorts {
+function ports(approvisionnements: Approvisionnement[]): ConcurrencePorts {
     return {
         approvisionnements: {
-            listGroupedByPlanAndRessource: () =>
-                Promise.resolve(
-                    totals.map((total) => ({
-                        ...total,
-                        tonnageTotal: 300,
-                        repartition: 1,
-                    }))
-                ),
-            list: () => Promise.resolve([approvisionnement]),
+            list: () => Promise.resolve(approvisionnements),
         },
         plans: { list: () => Promise.resolve([plan]) },
         installations: {
@@ -75,7 +65,7 @@ function ports(
 describe('loadConcurrence', () => {
     it('keys each row by its plan id, with its installation, type, ressource code and famille', async () => {
         const { approvisionnementsByPlanAndRessource } = await loadConcurrence(
-            ports([{ planDApprovisionnement: 7, ressource: '2B-CIB' }])
+            ports([approvisionnement])
         )
 
         expect(approvisionnementsByPlanAndRessource).toEqual([
@@ -100,7 +90,13 @@ describe('loadConcurrence', () => {
     it('keeps the plan id and the code of what the référentiels do not hold', async () => {
         const [row] = (
             await loadConcurrence(
-                ports([{ planDApprovisionnement: 99, ressource: 'XX' }])
+                ports([
+                    {
+                        ...approvisionnement,
+                        planDApprovisionnement: 99,
+                        ressource: 'XX',
+                    },
+                ])
             )
         ).approvisionnementsByPlanAndRessource
 

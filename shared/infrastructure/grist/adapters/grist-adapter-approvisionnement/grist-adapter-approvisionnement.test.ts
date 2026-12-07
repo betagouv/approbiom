@@ -4,7 +4,7 @@ import {
     PAYS_ETRANGER,
 } from '@shared/core/domain/value-objects/provenance'
 import type { ColumnMajorTable } from '../../helpers/grist-helpers'
-import { COLUMNS, TABLE } from '../../types/grist-tables'
+import { TABLE } from '../../types/grist-tables'
 import { createGristApprovisionnementPort } from './grist-adapter-approvisionnement'
 import {
     fournisseurEntreprise,
@@ -253,67 +253,6 @@ describe('createGristApprovisionnementPort', () => {
         await expect(createGristApprovisionnementPort().list()).rejects.toThrow(
             /Provenance/
         )
-    })
-
-    describe('the ventilations of the ressource screen', () => {
-        const summarised = (
-            column: string,
-            groups: readonly string[]
-        ): ColumnMajorTable => ({
-            Plan_d_approvisionnement: groups.map(() => 1),
-            Ressource: groups.map(() => 1),
-            Total_en_tMv_an_: groups.map(() => 120),
-            Repartition: groups.map(() => 0.5),
-            [column]: [...groups],
-        })
-
-        function mockSummary(tableId: string, columns: ColumnMajorTable) {
-            vi.stubGlobal('grist', {
-                docApi: {
-                    fetchTable: vi.fn((requested: string) =>
-                        Promise.resolve(
-                            requested === tableId
-                                ? columns
-                                : REFERENCED_TABLES[requested]
-                        )
-                    ),
-                },
-                ready: vi.fn(),
-            })
-        }
-
-        it('reads a région and a pays out of the same column', async () => {
-            mockSummary(
-                TABLE.totalByRegionOuPays,
-                summarised(COLUMNS.totalByRegionOuPays[4], [
-                    'Nouvelle-Aquitaine',
-                    'Allemagne',
-                ])
-            )
-
-            const groups =
-                await createGristApprovisionnementPort().listGroupedByPlanRessourceAndRegionOuPays()
-
-            expect(groups.map((group) => group.regionOuPays)).toEqual([
-                'Nouvelle-Aquitaine',
-                'Allemagne',
-            ])
-        })
-
-        it('reads a département and a pays out of the provenance column', async () => {
-            mockSummary(
-                TABLE.totalByProvenance,
-                summarised(COLUMNS.totalByProvenance[4], ['87', 'Allemagne'])
-            )
-
-            const groups =
-                await createGristApprovisionnementPort().listGroupedByPlanRessourceAndProvenance()
-
-            expect(groups.map((group) => group.provenance)).toEqual([
-                '87',
-                'Allemagne',
-            ])
-        })
     })
 })
 

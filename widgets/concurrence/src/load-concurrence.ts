@@ -7,6 +7,7 @@ import type {
 } from '@shared/core/application/ports/referentiel-geo'
 import type { PlanPort } from '@shared/core/application/ports/plan-d-approvisionnement'
 import type { RessourcesPort } from '@shared/core/application/ports/ressources'
+import { groupByPlanAndRessource } from '@shared/core/application/services/group-approvisionnements'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import {
     codeDepartementOf,
@@ -68,7 +69,6 @@ export async function loadConcurrence(
     ports: ConcurrencePorts
 ): Promise<ConcurrenceScreen> {
     const [
-        totals,
         approvisionnements,
         plans,
         installations,
@@ -76,7 +76,6 @@ export async function loadConcurrence(
         fournisseurs,
         departementsByRegion,
     ] = await Promise.all([
-        ports.approvisionnements.listGroupedByPlanAndRessource(),
         ports.approvisionnements.list(),
         ports.plans.list(),
         ports.installations.list(),
@@ -127,7 +126,9 @@ export async function loadConcurrence(
     }
 
     return {
-        approvisionnementsByPlanAndRessource: totals.map((total) => {
+        approvisionnementsByPlanAndRessource: groupByPlanAndRessource(
+            approvisionnements
+        ).map((total) => {
             const ressource = ressourceByCode.get(total.ressource)
 
             return {

@@ -20,6 +20,7 @@ import type { Installation } from '@shared/core/domain/entities/installation'
 import type { Instruction } from '@shared/core/domain/entities/instruction'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
 import type { DepartementsByRegion } from '@shared/core/application/ports/referentiel-geo'
+import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenance'
 import App from './App'
 import type { AccueilPorts } from './load-accueil'
 
@@ -60,9 +61,6 @@ function fakePorts(overrides: Partial<AccueilPorts> = {}): AccueilPorts {
             delete: () => Promise.resolve(),
             listPaysDeProvenance: rows([]),
             addPaysDeProvenance: () => Promise.resolve(),
-            listGroupedByPlanAndRessource: rows([]),
-            listGroupedByPlanRessourceAndRegionOuPays: rows([]),
-            listGroupedByPlanRessourceAndProvenance: rows([]),
         },
         ressources: { list: rows([]) },
         entreprises: { list: rows([]), create: () => Promise.resolve() },
@@ -587,22 +585,23 @@ describe('App', () => {
                 {...fakePorts({
                     plans: planPort(rows([saintJunien])),
                     approvisionnements: {
-                        list: rows([]),
+                        list: rows([
+                            {
+                                id: 1,
+                                planDApprovisionnement: saintJunien.id,
+                                ressource: 'PF',
+                                provenance: {
+                                    source: DEPARTEMENT_FRANCAIS,
+                                    code: '87',
+                                },
+                                tonnageTotal: 120,
+                            },
+                        ]),
                         create: () => Promise.resolve([]),
                         update: () => Promise.resolve(),
                         delete: () => Promise.resolve(),
                         listPaysDeProvenance: rows([]),
                         addPaysDeProvenance: () => Promise.resolve(),
-                        listGroupedByPlanAndRessource: rows([
-                            {
-                                planDApprovisionnement: saintJunien.id,
-                                ressource: 'PF',
-                                tonnageTotal: 120,
-                                repartition: 1,
-                            },
-                        ]),
-                        listGroupedByPlanRessourceAndRegionOuPays: rows([]),
-                        listGroupedByPlanRessourceAndProvenance: rows([]),
                     },
                     ressources: {
                         list: rows([

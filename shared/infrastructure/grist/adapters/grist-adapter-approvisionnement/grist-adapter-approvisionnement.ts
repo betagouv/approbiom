@@ -12,7 +12,6 @@ import {
 } from '../../helpers/grist-helpers'
 import { COLUMNS, TABLE } from '../../types/grist-tables'
 import {
-    asText,
     FRANCE,
     PAYS_DE_PROVENANCE,
     readPaysDeProvenanceColumn,
@@ -21,22 +20,10 @@ import {
     sourceFile,
     toCells,
     toFournisseur,
-    toGroup,
     toProvenance,
 } from './utils'
 
 export function createGristApprovisionnementPort(): ApprovisionnementPort {
-    const readTotals = async (tableId: string, columns: readonly string[]) => {
-        await gristReady()
-
-        const [rows, ressources] = await Promise.all([
-            fetchRowsOnce(tableId, columns),
-            fetchRowsOnce(TABLE.metaRessource, COLUMNS.metaRessource),
-        ])
-
-        return { rows, ressources: byRowId(ressources) }
-    }
-
     return {
         async list() {
             await gristReady()
@@ -137,39 +124,6 @@ export function createGristApprovisionnementPort(): ApprovisionnementPort {
                     },
                 ],
             ])
-        },
-
-        async listGroupedByPlanAndRessource() {
-            const { rows, ressources } = await readTotals(
-                TABLE.totalByPlanAndRessource,
-                COLUMNS.totalByPlanAndRessource
-            )
-
-            return rows.map((row) => toGroup(row, ressources))
-        },
-
-        async listGroupedByPlanRessourceAndRegionOuPays() {
-            const { rows, ressources } = await readTotals(
-                TABLE.totalByRegionOuPays,
-                COLUMNS.totalByRegionOuPays
-            )
-
-            return rows.map((row) => ({
-                ...toGroup(row, ressources),
-                regionOuPays: asString(row.Region_francaise_ou_Pays_etranger),
-            }))
-        },
-
-        async listGroupedByPlanRessourceAndProvenance() {
-            const { rows, ressources } = await readTotals(
-                TABLE.totalByProvenance,
-                COLUMNS.totalByProvenance
-            )
-
-            return rows.map((row) => ({
-                ...toGroup(row, ressources),
-                provenance: asText(row.Provenance),
-            }))
         },
     }
 }
