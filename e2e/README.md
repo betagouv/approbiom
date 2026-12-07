@@ -6,9 +6,17 @@ E2E tests are run with Playwright against the `template-approbiom.grist` documen
 
 This template contains the structure of Approbiom Grist document without the real data, plus fictitious seed data for the E2E tests (see [Seed data](#seed-data)).
 
-`template-approbiom.grist` document must be updated by developers whenever the structure (tables, columns, columns type, columns formula, pages content, etc.) of Approbiom Grist production document is modified.
-
 The template is versioned (see `e2e/template-approbiom-version.md`).
+
+## Keeping the template and production in sync
+
+The structure is the tables, columns, column types, column formulas, pages content, etc. Every step below is done by hand.
+
+1. **Change made in production.** As soon as the technical team changes the structure of the Approbiom production document on Grist, report this change on the template on the `main` branch ([re-export it](#how-to-update-the-approbiom-template-document) or apply the same change).
+2. **Change made in the code.** When a feature needs a new structure (for example, a new column), apply it to `e2e/template-approbiom.grist` and list it under "Changes to report in production" in `e2e/template-approbiom-version.md`.
+3. **Production release.** At each production release, **before deploying the widgets**, diff the template in the code with the production document, and report the differences on Grist by hand: a widget that reads or writes a column missing in production fails. Then remove the reported changes from `e2e/template-approbiom-version.md`.
+
+Before re-exporting the template from production, check that "Changes to report in production" is empty: otherwise these changes would be lost, and must be applied again to the new template.
 
 ## How to update the Approbiom template document
 
