@@ -11,8 +11,8 @@
     "scripts": {
         "dev": "pnpm run dev:docker:up && pnpm run dev:vite",
         "dev:vite": "vite",
-        "dev:docker:up": "docker compose -f dev/docker-compose.yml --env-file .env up -d",
-        "dev:docker:down": "docker compose -f dev/docker-compose.yml --env-file .env down",
+        "dev:docker:up": "docker compose -p dev -f docker-compose.yml --env-file .env up -d",
+        "dev:docker:down": "docker compose -p dev -f docker-compose.yml --env-file .env down",
         "build:staging": "node scripts/deploy/build.mjs",
         "build:prod": "node scripts/deploy/promote.mjs",
         "generate:referentiels": "node --experimental-strip-types shared/infrastructure/referentiel-geo/generate-referentiels.ts",
@@ -22,6 +22,10 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test": "vitest",
+        "test:e2e:up": "docker compose -p approbiom-e2e -f docker-compose.yml --env-file .env.e2e up -d",
+        "test:e2e:down": "docker compose -p approbiom-e2e -f docker-compose.yml --env-file .env.e2e down",
+        "test:e2e": "playwright test",
+        "test:e2e:ui": "playwright test --ui",
         "test:run": "vitest run",
         "ci": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:run"
     },
@@ -35,6 +39,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@eslint/markdown": "^8.0.3",
+        "@playwright/test": "^1.65.2",
         "@testing-library/dom": "^10.4.1",
         "@testing-library/react": "^16.3.2",
         "@types/leaflet": "^1.9.22",

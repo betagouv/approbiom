@@ -28,7 +28,7 @@ pnpm install
 
 ### Mise en place de l'environnement de développement
 
-L'environnement de développement lance en local, avec Docker, la même image Grist que Grist.gouv (`lasuite/grist`), ainsi qu'un serveur nginx qui expose la liste des widgets de développement.
+L'environnement de développement lance en local, avec Docker, la même image Grist que Grist.gouv (`lasuite/grist`).
 
 Pré-requis : installer Docker ou Docker Desktop.
 
@@ -50,12 +50,36 @@ pnpm run dev
 pnpm run dev:vite
 ```
 
-4. Dans Grist, importer le document de production (fichier `.grist` téléchargé depuis Grist.gouv), puis ajouter une vue personnalisée et choisir le widget `[DEV] …` dans la liste.
+4. Dans Grist, importer le document de production (fichier `.grist` téléchargé depuis Grist.gouv), puis ajouter une vue personnalisée, choisir « URL personnalisée » et coller l'URL Vite du widget (par exemple `http://localhost:5173/accueil/`).
 
 Pour arrêter l'environnement :
 
 ```bash
 pnpm run dev:docker:down
+```
+
+### Tests E2E
+
+Les tests E2E (Playwright) tournent contre un Grist Docker dédié, sur le port 8485, séparé de celui de développement. La configuration est dans `.env.e2e`.
+
+1. Récupérer le modèle de document `e2e/template-approbiom.grist`, qui n'est pas versionné (voir [e2e/README.md](e2e/README.md)).
+
+2. Lancer le Grist E2E :
+
+```bash
+pnpm run test:e2e:up
+```
+
+3. Lancer les tests (Playwright démarre lui-même le serveur Vite) :
+
+```bash
+pnpm run test:e2e
+```
+
+4. Arrêter le Grist E2E :
+
+```bash
+pnpm run test:e2e:down
 ```
 
 ### Création d'un nouveau widget

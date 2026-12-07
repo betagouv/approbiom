@@ -18,6 +18,8 @@ export default defineConfig([
     globalIgnores([
         'dist/',
         'shared/infrastructure/grist/types/grist-plugin-api.d.ts',
+        'test-results/',
+        'playwright-report/',
     ]),
 
     {
@@ -45,7 +47,6 @@ export default defineConfig([
         files: ['scripts/**/*.{mjs,mts}', 'vite.config.{js,ts}'],
         languageOptions: { globals: globals.node },
     },
-
     {
         files: reactFiles,
         extends: [
