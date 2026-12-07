@@ -125,8 +125,5 @@ export function createFakeApprovisionnementPort(
             paysDeProvenance.push(created)
             return Promise.resolve()
         },
-        listGroupedByPlanAndRessource: () => Promise.resolve([]),
-        listGroupedByPlanRessourceAndRegionOuPays: () => Promise.resolve([]),
-        listGroupedByPlanRessourceAndProvenance: () => Promise.resolve([]),
     }
 }

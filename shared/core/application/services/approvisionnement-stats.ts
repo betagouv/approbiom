@@ -1,9 +1,4 @@
-import type {
-    ApprovisionnementGroupedByPlanAndRessource,
-    ApprovisionnementGroupedByPlanRessourceAndProvenance,
-    ApprovisionnementGroupedByPlanRessourceAndRegionOuPays,
-    ApprovisionnementPort,
-} from '@shared/core/application/ports/approvisionnement'
+import type { ApprovisionnementPort } from '@shared/core/application/ports/approvisionnement'
 import type {
     DepartementsByRegion,
     ReferentielGeoPort,
@@ -11,9 +6,15 @@ import type {
 import type { EntreprisePort } from '@shared/core/application/ports/entreprise'
 import type { RessourcesPort } from '@shared/core/application/ports/ressources'
 import {
+    groupByPlanAndRessource,
     groupByPlanRessourceAndFournisseur,
+    groupByPlanRessourceAndProvenance,
+    groupByPlanRessourceAndRegionOuPays,
+    type ApprovisionnementGroupedByPlanAndRessource,
     type ApprovisionnementGroupedByPlanRessourceAndFournisseur,
-} from '@shared/core/application/services/group-by-fournisseur'
+    type ApprovisionnementGroupedByPlanRessourceAndProvenance,
+    type ApprovisionnementGroupedByPlanRessourceAndRegionOuPays,
+} from '@shared/core/application/services/group-approvisionnements'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import { fournisseurLabel } from '@shared/core/domain/value-objects/fournisseur'
 import type { PlanDApprovisionnement as Plan } from '@shared/core/domain/entities/plan-d-approvisionnement'
@@ -207,28 +208,21 @@ export function composeApprovisionnementStatsByPlan({
 async function loadApprovisionnementStatsSources(
     ports: ApprovisionnementByRessourceStatsPorts
 ): Promise<ApprovisionnementByRessourceStatsByPlanSources> {
-    const [
-        totals,
-        byRegionOuPays,
-        byProvenance,
-        approvisionnements,
-        ressources,
-        entreprises,
-        departementsByRegion,
-    ] = await Promise.all([
-        ports.approvisionnements.listGroupedByPlanAndRessource(),
-        ports.approvisionnements.listGroupedByPlanRessourceAndRegionOuPays(),
-        ports.approvisionnements.listGroupedByPlanRessourceAndProvenance(),
-        ports.approvisionnements.list(),
-        ports.ressources.list(['code', 'title']),
-        ports.entreprises.list(),
-        ports.listDepartementsByRegion(),
-    ])
+    const [approvisionnements, ressources, entreprises, departementsByRegion] =
+        await Promise.all([
+            ports.approvisionnements.list(),
+            ports.ressources.list(['code', 'title']),
+            ports.entreprises.list(),
+            ports.listDepartementsByRegion(),
+        ])
 
     return {
-        totals,
-        byRegionOuPays,
-        byProvenance,
+        totals: groupByPlanAndRessource(approvisionnements),
+        byRegionOuPays: groupByPlanRessourceAndRegionOuPays(
+            approvisionnements,
+            departementsByRegion
+        ),
+        byProvenance: groupByPlanRessourceAndProvenance(approvisionnements),
         byFournisseur: groupByPlanRessourceAndFournisseur(approvisionnements),
         ressources,
         entreprises,

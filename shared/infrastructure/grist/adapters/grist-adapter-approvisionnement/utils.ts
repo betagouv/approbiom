@@ -1,4 +1,3 @@
-import type { ApprovisionnementGroupedByPlanAndRessource } from '@shared/core/application/ports/approvisionnement'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import {
     ENTREPRISE,
@@ -70,18 +69,6 @@ export function toProvenance(
     return libelle === ''
         ? { source: DEPARTEMENT_FRANCAIS, code: '' }
         : { source: PAYS_ETRANGER, libelle }
-}
-
-export function toGroup(
-    row: GristRow,
-    ressources: Map<number, GristRow>
-): ApprovisionnementGroupedByPlanAndRessource {
-    return {
-        planDApprovisionnement: asNumber(row.Plan_d_approvisionnement) ?? 0,
-        ressource: ressourceCode(ressources, row.Ressource),
-        tonnageTotal: asNumber(row.Total_en_tMv_an_) ?? 0,
-        repartition: asNumber(row.Repartition) ?? 0,
-    }
 }
 
 export const PAYS_DE_PROVENANCE = 'Pays_de_provenance'

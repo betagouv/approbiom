@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type {
     ApprovisionnementGroupedByPlanRessourceAndProvenance,
     ApprovisionnementGroupedByPlanAndRessource,
-} from '@shared/core/application/ports/approvisionnement'
+} from '@shared/core/application/services/group-approvisionnements'
 import { composeApprovisionnementStats } from '@shared/core/application/services/approvisionnement-stats'
 import type { ApprovisionnementByRessourceStatsSources } from '@shared/core/application/services/approvisionnement-stats'
 import {
