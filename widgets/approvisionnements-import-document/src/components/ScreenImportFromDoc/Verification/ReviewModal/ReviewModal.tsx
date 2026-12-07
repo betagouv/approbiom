@@ -150,6 +150,9 @@ export default function ReviewModal({
                             onCreate={onCreateEntreprise}
                             findEntrepriseBySiret={findEntrepriseBySiret}
                             documentSupplier={line.read.supplier}
+                            onChooseSansSiret={(fournisseur) =>
+                                change({ matchedFournisseur: fournisseur })
+                            }
                         />
                     </div>
                     <Select
