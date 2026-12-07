@@ -172,10 +172,12 @@ export default function ReviewModal({
                     <legend className="fr-fieldset__legend fr-text--regular fr-text--sm fr-p-0 fr-mb-1v">
                         Répartition par provenance
                     </legend>
-                    <Alert severity="info" size="sm">
-                        Si le document ne donne pas de provenance, indiquez le
-                        département de l&apos;installation.
-                    </Alert>
+                    <div className="fr-mt-1w fr-mb-2w">
+                        <Alert severity="info" size="sm">
+                            Si le document ne donne pas de provenance, indiquez
+                            le département de l&apos;installation.
+                        </Alert>
+                    </div>
                     <ProvenanceEditor
                         distribution={parsedProvenance.distribution}
                         tonnage={line.read.tonnage}
