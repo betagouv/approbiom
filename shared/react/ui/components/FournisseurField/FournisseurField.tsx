@@ -26,6 +26,8 @@ export type FournisseurFieldProps = {
     findEntrepriseBySiret: (siret: string) => Promise<SiretLookup>
     documentSupplier?: string
     message?: ComboboxMessage
+    /** Given, a foreign fournisseur can be chosen without a SIRET. */
+    onChooseSansSiret?: (fournisseur: Fournisseur) => void
 }
 
 export default function FournisseurField({
@@ -36,6 +38,7 @@ export default function FournisseurField({
     findEntrepriseBySiret,
     documentSupplier = '',
     message,
+    onChooseSansSiret,
 }: FournisseurFieldProps) {
     const comboboxRef = useRef<ComboboxHandle>(null)
     const [creating, setCreating] = useState<{
@@ -43,6 +46,7 @@ export default function FournisseurField({
         annuaireQuery: string
     } | null>(null)
     const [created, setCreated] = useState<Entreprise | null>(null)
+    const [chosenSansSiret, setChosenSansSiret] = useState<string | null>(null)
     const [cleared, setCleared] = useState(false)
 
     const value = normalizeFournisseur(givenValue)
@@ -83,6 +87,7 @@ export default function FournisseurField({
 
     function choose(entreprise: Entreprise | undefined) {
         setCreated(null)
+        setChosenSansSiret(null)
         setCleared(false)
         onChange(entreprise)
     }
@@ -98,7 +103,13 @@ export default function FournisseurField({
                   severity: 'valid',
                   text: `Fournisseur « ${created.denomination} » ajouté et sélectionné.`,
               }
-            : message
+            : value?.type === SANS_SIRET &&
+                value.denomination === chosenSansSiret
+              ? {
+                    severity: 'valid',
+                    text: `Fournisseur sans SIRET « ${value.denomination} » sélectionné.`,
+                }
+              : message
 
     return (
         <>
@@ -181,6 +192,22 @@ export default function FournisseurField({
                         closePanel()
                     }}
                     onClose={closePanel}
+                    sansSiret={
+                        onChooseSansSiret && {
+                            initialDenomination: documentSupplier,
+                            onSelect: (fournisseur) => {
+                                setCreated(null)
+                                setCleared(false)
+                                setChosenSansSiret(
+                                    fournisseur.type === SANS_SIRET
+                                        ? fournisseur.denomination
+                                        : null
+                                )
+                                onChooseSansSiret(fournisseur)
+                                closePanel()
+                            },
+                        }
+                    }
                 />
             )}
         </>

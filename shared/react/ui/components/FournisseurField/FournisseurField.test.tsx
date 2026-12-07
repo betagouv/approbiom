@@ -18,8 +18,12 @@ const PLATEAU = {
     denomination: 'BOIS FICTIF DU PLATEAU',
 }
 
-function renderField(value?: Fournisseur) {
+function renderField(
+    value?: Fournisseur,
+    { sansSiret = false }: { sansSiret?: boolean } = {}
+) {
     const onChange = vi.fn()
+    const onChooseSansSiret = vi.fn()
     const onCreate = vi.fn<(entreprise: Entreprise) => Promise<void>>(() =>
         Promise.resolve()
     )
@@ -47,6 +51,14 @@ function renderField(value?: Fournisseur) {
                     setEntreprises((previous) => [...previous, entreprise])
                 }}
                 documentSupplier="Scierie Fictive"
+                onChooseSansSiret={
+                    sansSiret
+                        ? (fournisseur) => {
+                              setCurrent(fournisseur)
+                              onChooseSansSiret(fournisseur)
+                          }
+                        : undefined
+                }
                 findEntrepriseBySiret={() =>
                     Promise.resolve({
                         status: 'found',
@@ -59,7 +71,7 @@ function renderField(value?: Fournisseur) {
 
     render(<Controlled />)
 
-    return { onChange, onCreate }
+    return { onChange, onCreate, onChooseSansSiret }
 }
 
 const input = () =>
@@ -220,5 +232,52 @@ describe('FournisseurField', () => {
             'GRANULES FICTIFS DE LA VALLEE — 41234567800019'
         )
         expect(screen.queryByLabelText(/^SIRET/)).toBeNull()
+    })
+
+    it('offers no fournisseur sans SIRET unless asked to', () => {
+        renderField()
+
+        type('Holzwerk')
+        fireEvent.keyDown(input(), { key: 'Enter' })
+
+        expect(screen.queryByLabelText('Pays du fournisseur')).toBeNull()
+    })
+
+    it('chooses a fournisseur sans SIRET and says so', () => {
+        const { onChooseSansSiret, onCreate } = renderField(undefined, {
+            sansSiret: true,
+        })
+
+        type('Holzwerk')
+        fireEvent.keyDown(input(), { key: 'Enter' })
+        const pays = screen.getByLabelText<HTMLSelectElement>(
+            'Pays du fournisseur'
+        )
+        fireEvent.change(pays, {
+            target: {
+                value: screen.getByRole<HTMLOptionElement>('option', {
+                    name: 'Étranger',
+                }).value,
+            },
+        })
+        fireEvent.click(screen.getByLabelText('Sans SIRET'))
+        expect(
+            screen.getByLabelText<HTMLInputElement>(/^Dénomination/).value
+        ).toBe('Scierie Fictive')
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajouter le fournisseur' })
+        )
+
+        expect(onChooseSansSiret).toHaveBeenCalledWith(
+            fournisseurSansSiret('Scierie Fictive')
+        )
+        expect(onCreate).not.toHaveBeenCalled()
+        expect(input().value).toBe('Scierie Fictive — sans SIRET')
+        expect(
+            screen.getByText(
+                'Fournisseur sans SIRET « Scierie Fictive » sélectionné.'
+            )
+        ).toBeDefined()
+        expect(screen.queryByLabelText('Pays du fournisseur')).toBeNull()
     })
 })
