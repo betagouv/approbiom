@@ -1,21 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+    sameFournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
+import {
     DEPARTEMENT_FRANCAIS,
     PAYS_ETRANGER,
 } from '@shared/core/domain/value-objects/provenance'
 import {
     buildPlansConcurrents,
+    getFournisseurOptions,
     type GetIsApprovisionnementRetenu,
 } from './build-plans-concurrents'
 import type { ConcurrenceRow } from './load-concurrence'
 
-const SCIERIE_EXEMPLE = '11111111111111'
-const FORET_FICTIVE = '22222222222222'
+const SCIERIE_EXEMPLE = fournisseurEntreprise('11111111111111')
+const FORET_FICTIVE = fournisseurEntreprise('22222222222222')
 
 const denominationBySiret = new Map([
-    [SCIERIE_EXEMPLE, 'Scierie Exemple'],
-    [FORET_FICTIVE, 'Forêt Fictive'],
+    ['11111111111111', 'Scierie Exemple'],
+    ['22222222222222', 'Forêt Fictive'],
 ])
 
 let nextId = 1
@@ -127,7 +133,7 @@ describe('buildPlansConcurrents', () => {
                     }),
                 ]),
             ],
-            ({ fournisseur }) => fournisseur === SCIERIE_EXEMPLE,
+            ({ fournisseur }) => sameFournisseur(fournisseur, SCIERIE_EXEMPLE),
             denominationBySiret
         )
 
@@ -294,6 +300,59 @@ describe('buildPlansConcurrents', () => {
             'Réseau fictif création',
             'Réseau fictif modification',
             ' création',
+        ])
+    })
+})
+
+describe('buildPlansConcurrents, fournisseurs sans SIRET', () => {
+    it('names a fournisseur sans SIRET by its dénomination', () => {
+        const [plan] = buildPlansConcurrents(
+            [
+                row(1, [
+                    approvisionnement({
+                        fournisseur: fournisseurSansSiret('Holzwerk Fiktiv'),
+                    }),
+                ]),
+            ],
+            tousRetenus,
+            denominationBySiret
+        )
+
+        expect(plan.ressources[0].fournisseursRetenus).toEqual([
+            'Holzwerk Fiktiv',
+        ])
+    })
+})
+
+describe('getFournisseurOptions', () => {
+    it('offers the entreprises, then the fournisseurs sans SIRET named, in French order', () => {
+        expect(
+            getFournisseurOptions(
+                [
+                    {
+                        siret: '11111111111111',
+                        denomination: 'Scierie Exemple',
+                    },
+                    { siret: '33333333333333', denomination: '' },
+                ],
+                [
+                    row(1, [
+                        approvisionnement({
+                            fournisseur:
+                                fournisseurSansSiret('Holzwerk Fiktiv'),
+                        }),
+                        approvisionnement({
+                            fournisseur:
+                                fournisseurSansSiret('Holzwerk Fiktiv'),
+                        }),
+                        approvisionnement({ fournisseur: undefined }),
+                    ]),
+                ]
+            )
+        ).toEqual([
+            { value: 'entreprise|33333333333333', label: '33333333333333' },
+            { value: 'sans-siret|Holzwerk Fiktiv', label: 'Holzwerk Fiktiv' },
+            { value: 'entreprise|11111111111111', label: 'Scierie Exemple' },
         ])
     })
 })

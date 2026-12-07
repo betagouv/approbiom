@@ -15,6 +15,10 @@ import {
 } from '@shared/core/domain/value-objects/provenance'
 import Concurrence from './Concurrence'
 import type { ConcurrenceRow } from '../load-concurrence'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const scieriePicard: Entreprise = {
     siret: '11111111111111',
@@ -39,7 +43,7 @@ const deHauteVienne: Approvisionnement = {
     planDApprovisionnement: 1,
     ressource: 'Plaquettes forestières',
     provenance: { source: DEPARTEMENT_FRANCAIS, code: '87' },
-    fournisseur: scieriePicard.siret,
+    fournisseur: fournisseurEntreprise(scieriePicard.siret),
     tonnageTotal: 120,
 }
 
@@ -48,7 +52,7 @@ const dAllemagne: Approvisionnement = {
     planDApprovisionnement: 1,
     ressource: 'Plaquettes forestières',
     provenance: { source: PAYS_ETRANGER, libelle: 'Allemagne' },
-    fournisseur: forstGmbh.siret,
+    fournisseur: fournisseurEntreprise(forstGmbh.siret),
     tonnageTotal: 80,
 }
 
@@ -183,7 +187,10 @@ describe('Concurrence', () => {
                 ...saintJunien,
                 approvisionnements: [
                     dAllemagne,
-                    { ...dAllemagne, fournisseur: scieriePicard.siret },
+                    {
+                        ...dAllemagne,
+                        fournisseur: fournisseurEntreprise(scieriePicard.siret),
+                    },
                 ],
             },
         ])
@@ -200,7 +207,10 @@ describe('Concurrence', () => {
                 ...saintJunien,
                 approvisionnements: [
                     deHauteVienne,
-                    { ...deHauteVienne, fournisseur: forstGmbh.siret },
+                    {
+                        ...deHauteVienne,
+                        fournisseur: fournisseurEntreprise(forstGmbh.siret),
+                    },
                     dAllemagne,
                 ],
             },
@@ -218,6 +228,32 @@ describe('Concurrence', () => {
             provenances: 'Allemagne',
             fournisseurs: 'Forst GmbH',
             tonnage: '80 retenus /sur 200',
+        })
+    })
+
+    it('narrows the retained tonnage to a fournisseur sans SIRET', () => {
+        const dEspagne: Approvisionnement = {
+            id: 3,
+            planDApprovisionnement: 1,
+            ressource: 'Plaquettes forestières',
+            provenance: { source: PAYS_ETRANGER, libelle: 'Espagne' },
+            fournisseur: fournisseurSansSiret('Maderas Ficticias SL'),
+            tonnageTotal: 50,
+        }
+        renderConcurrence([
+            {
+                ...saintJunien,
+                approvisionnements: [deHauteVienne, dAllemagne, dEspagne],
+                tonnageTotal: 250,
+            },
+        ])
+        fireEvent.click(screen.getByRole('button', { name: /Fournisseur/ }))
+        check('Maderas Ficticias SL')
+
+        expect(ressourceCells()).toEqual({
+            provenances: 'Espagne',
+            fournisseurs: 'Maderas Ficticias SL',
+            tonnage: '50 retenus /sur 250',
         })
     })
 

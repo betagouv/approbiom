@@ -1,6 +1,13 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { Ressource } from '@shared/core/domain/value-objects/ressource'
+import {
+    fournisseurEntreprise,
+    fournisseurKey,
+    fournisseurLabel,
+    normalizeFournisseur,
+    SANS_SIRET,
+} from '@shared/core/domain/value-objects/fournisseur'
 import { getProvenanceLabel } from '@shared/core/domain/value-objects/provenance'
 import type { ConcurrenceRow, PlanConcurrence } from './load-concurrence'
 
@@ -66,10 +73,11 @@ export function buildPlansConcurrents(
     getIsApprovisionnementRetenu: GetIsApprovisionnementRetenu,
     denominationBySiret: ReadonlyMap<Entreprise['siret'], string>
 ): PlanConcurrent[] {
-    const fournisseurLabel = ({ fournisseur }: Approvisionnement) =>
-        fournisseur === undefined
-            ? FOURNISSEUR_NON_RENSEIGNE
-            : denominationBySiret.get(fournisseur) || fournisseur
+    const labelOf = ({ fournisseur }: Approvisionnement) =>
+        fournisseurLabel(
+            normalizeFournisseur(fournisseur),
+            denominationBySiret
+        ) ?? FOURNISSEUR_NON_RENSEIGNE
 
     const rowsByPlan = new Map<PlanConcurrence['id'], ConcurrenceRow[]>()
     for (const row of approvisionnementsByPlanAndRessource) {
@@ -100,7 +108,7 @@ export function buildPlansConcurrents(
                         ),
                         fournisseursRetenus: labelsRetenus(
                             retenus,
-                            fournisseurLabel,
+                            labelOf,
                             byFournisseur
                         ),
                         tonnageRetenu: retenus.reduce(
@@ -126,4 +134,45 @@ export function buildPlansConcurrents(
         })
         .filter(({ ressources }) => ressources.length > 0)
         .toSorted(byInstallation)
+}
+
+export type FournisseurOption = { value: string; label: string }
+
+/**
+ * Every entreprise of the directory, and every fournisseur sans SIRET named by
+ * an approvisionnement, by label. Values are `fournisseurKey`s.
+ */
+export function getFournisseurOptions(
+    entreprises: readonly Entreprise[],
+    approvisionnementsByPlanAndRessource: readonly ConcurrenceRow[]
+): FournisseurOption[] {
+    const labelByKey = new Map<string, string>()
+
+    const denominationBySiret = new Map(
+        entreprises.map(({ siret, denomination }) => [siret, denomination])
+    )
+
+    for (const { siret } of entreprises) {
+        const fournisseur = fournisseurEntreprise(siret)
+        labelByKey.set(
+            fournisseurKey(fournisseur),
+            fournisseurLabel(fournisseur, denominationBySiret) ?? siret
+        )
+    }
+
+    for (const { approvisionnements } of approvisionnementsByPlanAndRessource)
+        for (const approvisionnement of approvisionnements) {
+            const fournisseur = normalizeFournisseur(
+                approvisionnement.fournisseur
+            )
+            if (fournisseur?.type === SANS_SIRET)
+                labelByKey.set(
+                    fournisseurKey(fournisseur),
+                    fournisseur.denomination
+                )
+        }
+
+    return [...labelByKey]
+        .map(([value, label]) => ({ value, label }))
+        .toSorted((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
