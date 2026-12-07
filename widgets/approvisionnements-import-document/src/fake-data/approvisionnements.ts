@@ -1,5 +1,6 @@
 import type { Ports } from '../ports'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenance'
 
@@ -7,7 +8,7 @@ const IMPORTED_FROM_ANNEXE: readonly Approvisionnement[] = [
     {
         id: 1,
         planDApprovisionnement: 1,
-        fournisseur: '00000000000002',
+        fournisseur: fournisseurEntreprise('00000000000002'),
         ressource: '1A-PFA',
         provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
         tonnageTotal: 1200,
@@ -16,7 +17,7 @@ const IMPORTED_FROM_ANNEXE: readonly Approvisionnement[] = [
     {
         id: 2,
         planDApprovisionnement: 1,
-        fournisseur: '00000000000002',
+        fournisseur: fournisseurEntreprise('00000000000002'),
         ressource: '1A-PFA',
         provenance: { source: DEPARTEMENT_FRANCAIS, code: '23' },
         tonnageTotal: 800,

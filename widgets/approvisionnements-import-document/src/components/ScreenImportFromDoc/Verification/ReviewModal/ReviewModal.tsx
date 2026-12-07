@@ -10,6 +10,10 @@ import Select from '@shared/react/ui/components/Select'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 import type { ExtractedLineChanges } from '@shared/core/application/ports/extracted-approvisionnement'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
+import {
+    fournisseurEntreprise,
+    sameFournisseur,
+} from '@shared/core/domain/value-objects/fournisseur'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
 import type { ProvenanceRepartition } from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import type { Referentiels } from '../../../../referentiels'
@@ -62,7 +66,10 @@ export default function ReviewModal({
 
     const { matchedFournisseur, matchedRessource, parsedProvenance } = draft
     const changed =
-        matchedFournisseur?.siret !== line.derived.matchedFournisseur?.siret ||
+        !sameFournisseur(
+            matchedFournisseur ?? undefined,
+            line.derived.matchedFournisseur ?? undefined
+        ) ||
         matchedRessource?.code !== line.derived.matchedRessource?.code ||
         !sameDistribution(
             parsedProvenance.distribution,
@@ -130,10 +137,14 @@ export default function ReviewModal({
                     <div>
                         <FournisseurField
                             entreprises={entreprises}
-                            value={matchedFournisseur?.siret}
+                            value={matchedFournisseur ?? undefined}
                             onChange={(entreprise) =>
                                 change({
-                                    matchedFournisseur: entreprise ?? null,
+                                    matchedFournisseur: entreprise
+                                        ? fournisseurEntreprise(
+                                              entreprise.siret
+                                          )
+                                        : null,
                                 })
                             }
                             onCreate={onCreateEntreprise}
