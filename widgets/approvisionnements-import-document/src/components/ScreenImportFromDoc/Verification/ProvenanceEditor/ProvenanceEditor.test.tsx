@@ -119,4 +119,16 @@ describe('ProvenanceEditor', () => {
             }).checked
         ).toBe(true)
     })
+
+    it('keeps the comment field shown once its comment is erased', () => {
+        renderEditor({ commentaire: 'À confirmer' })
+        const commentaire = () =>
+            screen.queryByRole('textbox', {
+                name: /Commentaire sur la provenance 1/,
+            })
+
+        fireEvent.change(commentaire()!, { target: { value: '' } })
+
+        expect(commentaire()).not.toBeNull()
+    })
 })

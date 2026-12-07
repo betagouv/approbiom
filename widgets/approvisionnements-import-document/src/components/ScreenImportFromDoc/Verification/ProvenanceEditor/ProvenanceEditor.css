@@ -25,7 +25,8 @@
 
 .provenance-editor__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 9rem 14rem auto;
+    /* Wide enough for the Provenance label and the Hypothèse switch beside it. */
+    grid-template-columns: minmax(12rem, 1fr) 9rem 14rem auto;
     gap: 0.5rem;
     align-items: end;
 }

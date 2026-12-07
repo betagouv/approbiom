@@ -294,14 +294,20 @@ export default function ProvenanceEditor({
                                             // Only when just asked for: not when reopening a commented line.
                                             autoFocus={commentOpened}
                                             value={row.commentaire ?? ''}
-                                            onChange={(event) =>
+                                            onChange={(event) => {
+                                                // Keeps the field shown once its comment is erased.
+                                                setOpenedComments(
+                                                    new Set(openedComments).add(
+                                                        row.key
+                                                    )
+                                                )
                                                 commit(
                                                     update(row.key, {
                                                         commentaire:
                                                             event.target.value,
                                                     })
                                                 )
-                                            }
+                                            }}
                                         />
                                     </div>
                                 ) : (

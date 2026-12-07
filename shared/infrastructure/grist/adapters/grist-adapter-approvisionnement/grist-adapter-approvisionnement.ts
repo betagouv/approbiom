@@ -81,8 +81,6 @@ export function createGristApprovisionnementPort(): ApprovisionnementPort {
                             fournisseur: undefined,
                             additionalDataFromDocument: undefined,
                             source: undefined,
-                            hypothese: undefined,
-                            commentaire: undefined,
                             ...approvisionnement,
                         },
                         referencedTables

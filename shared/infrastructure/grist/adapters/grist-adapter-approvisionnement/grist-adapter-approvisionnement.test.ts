@@ -336,8 +336,6 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 300,
                     Donnees_additionnelles_provenant_du_document: '',
                     Source: 0,
-                    Hypothese: false,
-                    Commentaire: '',
                 },
             },
         ])
@@ -383,8 +381,6 @@ describe('createGristApprovisionnementPort().create', () => {
                     Total_en_tMv_an_: 100,
                     Donnees_additionnelles_provenant_du_document: '',
                     Source: 0,
-                    Hypothese: false,
-                    Commentaire: '',
                 },
             },
         ])
