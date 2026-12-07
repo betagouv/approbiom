@@ -5,10 +5,12 @@ const GRIST_DOC_APPROBIOM_TEMPLATE_URL = './e2e/template-approbiom.grist'
 
 const WIDGET_FOLDERS = {
     importDocument: 'approvisionnements-import-document',
+    saisieManuelle: 'approvisionnements-saisie-manuelle',
 } as const
 
 const GRIST_PAGES = {
     creerAutomatiquement: 118,
+    creerManuellement: 113,
 } as const
 
 type WidgetName = keyof typeof WIDGET_FOLDERS

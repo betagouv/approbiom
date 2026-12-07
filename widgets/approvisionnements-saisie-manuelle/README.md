@@ -41,6 +41,32 @@ Aucune action de vérification supplémentaire en dehors de ce custom widget ne 
 
 Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "éditeur".
 
+<!-- e2e-journeys:start -->
+<!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
+
+#### Widget Saisir des approvisionnements
+
+**Prérequis**
+
+- Aller sur la page « Créer manuellement » du document Approbiom
+
+##### L'hypothèse et le commentaire d'un approvisionnement s'enregistrent et se modifient.
+
+**Actions**
+
+1. Sélectionner le plan "Réseau de chaleur de Montclair"
+2. Cliquer sur « Ajouter des approvisionnements », puis remplir la ressource, la provenance « 19 – Corrèze » et le tonnage
+3. Activer l'interrupteur « Hypothèse », cliquer sur « Ajouter un commentaire », puis écrire un commentaire
+4. Cliquer sur « Créer l'approvisionnement »
+5. Cliquer sur « Modifier » sur la ligne créée, désactiver l'interrupteur « Hypothèse », puis cliquer sur « Enregistrer »
+
+**Résultat attendu**
+
+- la ligne affiche un badge « Hypothèse » ; dans Grist, « Hypothèse » est coché et le commentaire est enregistré.
+- le badge « Hypothèse » disparaît et le commentaire est conservé.
+
+<!-- e2e-journeys:end -->
+
 #### Parcours
 
 1. Je sélectionne le plan d'approvisionnement.
