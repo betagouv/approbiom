@@ -4,6 +4,7 @@ import {
     type Approvisionnement,
 } from '@shared/core/domain/entities/approvisionnement'
 import type { Attachment } from '@shared/core/domain/entities/attachment'
+import { fournisseurLabel } from '@shared/core/domain/value-objects/fournisseur'
 import { PAYS_ETRANGER } from '@shared/core/domain/value-objects/provenance'
 import type { Referentiels } from './referentiels'
 
@@ -66,9 +67,7 @@ export function toApprovisionnementRows(
                 row: {
                     id,
                     fournisseur:
-                        fournisseur === undefined
-                            ? null
-                            : (denominations.get(fournisseur) ?? fournisseur),
+                        fournisseurLabel(fournisseur, denominations) ?? null,
                     ressource: ressourceLabels.get(ressource) ?? ressource,
                     provenance:
                         provenance.source === PAYS_ETRANGER

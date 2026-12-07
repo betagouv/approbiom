@@ -9,6 +9,7 @@ import {
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenance'
 import TabSynthese from './TabSynthese'
+import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const REFERENTIELS = {
     entreprises: [
@@ -50,7 +51,8 @@ const approvisionnement = (
 ): Approvisionnement => ({
     id: nextId++,
     planDApprovisionnement: 1,
-    fournisseur: fournisseur ?? undefined,
+    fournisseur:
+        fournisseur === null ? undefined : fournisseurEntreprise(fournisseur),
     ressource,
     provenance: { source: DEPARTEMENT_FRANCAIS, code: dep },
     tonnageTotal,

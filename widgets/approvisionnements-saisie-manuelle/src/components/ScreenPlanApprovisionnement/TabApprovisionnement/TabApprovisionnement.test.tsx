@@ -12,6 +12,10 @@ import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenan
 import TabApprovisionnement, {
     type TabApprovisionnementProps,
 } from './TabApprovisionnement'
+import {
+    fournisseurEntreprise,
+    fournisseurSansSiret,
+} from '@shared/core/domain/value-objects/fournisseur'
 
 const REFERENTIELS = {
     entreprises: [
@@ -45,7 +49,10 @@ function approvisionnement(
     return {
         id,
         planDApprovisionnement: 1,
-        fournisseur: fournisseur ?? undefined,
+        fournisseur:
+            fournisseur === null
+                ? undefined
+                : fournisseurEntreprise(fournisseur),
         ressource: '1A-PFA',
         provenance: { source: DEPARTEMENT_FRANCAIS, code: dep },
         tonnageTotal: 1200.5,
@@ -201,7 +208,7 @@ describe('TabApprovisionnement', () => {
 
             await waitFor(() =>
                 expect(onDuplicate).toHaveBeenCalledWith({
-                    fournisseur: '00000000000001',
+                    fournisseur: fournisseurEntreprise('00000000000001'),
                     ressource: '1A-PFA',
                     provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
                     tonnageTotal: 1200.5,
@@ -242,6 +249,33 @@ describe('TabApprovisionnement', () => {
             ).toBe('1200,5')
         })
 
+        it('shows a fournisseur sans SIRET, and keeps it when saved', async () => {
+            const onUpdate = vi.fn(() => Promise.resolve())
+            const holzwerk = fournisseurSansSiret('Holzwerk Fiktiv GmbH')
+            renderTab(
+                [{ ...approvisionnement(1, '19'), fournisseur: holzwerk }],
+                { onUpdate }
+            )
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+
+            expect(
+                within(dialog()).getByRole<HTMLInputElement>('combobox', {
+                    name: /Fournisseur/,
+                }).value
+            ).toBe('Holzwerk Fiktiv GmbH — sans SIRET')
+
+            fireEvent.click(
+                within(dialog()).getByRole('button', { name: 'Enregistrer' })
+            )
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(onUpdate).toHaveBeenCalledWith(
+                1,
+                expect.objectContaining({ fournisseur: holzwerk })
+            )
+        })
+
         it('saves the fields and closes', async () => {
             const onUpdate = vi.fn(() => Promise.resolve())
             renderTab([approvisionnement(1, '19')], { onUpdate })
@@ -257,7 +291,7 @@ describe('TabApprovisionnement', () => {
 
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
             expect(onUpdate).toHaveBeenCalledWith(1, {
-                fournisseur: '00000000000001',
+                fournisseur: fournisseurEntreprise('00000000000001'),
                 ressource: '1A-PFA',
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
                 tonnageTotal: 900,
