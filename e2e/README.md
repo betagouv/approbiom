@@ -24,6 +24,6 @@ How to update the Approbiom template document ?
     - INSEE_Region
     - Usage_principal
     - Type_d_installation
-
-3. Save it as `e2e/template-approbiom.grist`.
-4. Update `e2e/template-approbiom-version.md`.
+3. Replace all widget URLs with local URLs.
+4. Save it as `e2e/template-approbiom.grist`.
+5. Update `e2e/template-approbiom-version.md`.

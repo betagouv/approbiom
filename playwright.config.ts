@@ -34,7 +34,7 @@ export default defineConfig({
     ],
     webServer: {
         command: 'pnpm run dev:vite',
-        url: 'http://localhost:5173',
+        url: process.env.WIDGETS_DEV_URL,
         reuseExistingServer: true,
     },
 })
