@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import Combobox from './Combobox'
@@ -278,5 +278,38 @@ describe('Combobox', () => {
         type('a')
 
         expect(await screen.findByText('2 résultats.')).toBeDefined()
+    })
+
+    it('keeps a single pending announcement when typing fast', () => {
+        vi.useFakeTimers()
+        try {
+            renderCombobox()
+
+            type('a')
+            type('at')
+            expect(vi.getTimerCount()).toBe(1)
+
+            act(() => {
+                vi.advanceTimersByTime(50)
+            })
+            expect(screen.queryByText('2 résultats.')).toBeNull()
+            expect(screen.getByText('1 résultat.')).toBeDefined()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('leaves no pending announcement once removed', () => {
+        vi.useFakeTimers()
+        try {
+            renderCombobox()
+
+            type('a')
+            cleanup()
+
+            expect(vi.getTimerCount()).toBe(0)
+        } finally {
+            vi.useRealTimers()
+        }
     })
 })

@@ -117,10 +117,14 @@ export default function Combobox<T>({
                 ?.scrollIntoView?.({ block: 'nearest' })
     }, [activeId])
 
+    const announceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+    useEffect(() => () => clearTimeout(announceTimer.current), [])
+
     // Emptied first, so the same sentence twice in a row is read twice.
     function announce(text: string) {
         setAnnouncement('')
-        setTimeout(() => setAnnouncement(text), 50)
+        clearTimeout(announceTimer.current)
+        announceTimer.current = setTimeout(() => setAnnouncement(text), 50)
     }
 
     function openList(at: number, shown = matches.length) {
