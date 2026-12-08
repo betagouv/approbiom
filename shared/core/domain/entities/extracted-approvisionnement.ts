@@ -9,15 +9,10 @@ import {
     VERIFIEE,
     type Controle,
 } from '@shared/core/domain/value-objects/extracted-approvisionnement-controle'
-import type {
-    ProvenanceParseResults,
-    ProvenanceRepartition,
-} from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import {
-    DEPARTEMENT_FRANCAIS,
-    PAYS_ETRANGER,
-    type Provenance,
-} from '@shared/core/domain/value-objects/provenance'
+    provenanceOf,
+    type ProvenanceParseResults,
+} from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 
 export type ReadLine = {
     document: string
@@ -70,14 +65,6 @@ export const isNot100 = (line: ExtractedLine) =>
 export const countVerified = (lines: readonly ExtractedApprovisionnement[]) =>
     lines.filter(({ controle }) => controle === VERIFIEE).length
 
-const toProvenance = ({
-    source,
-    provenance,
-}: ProvenanceRepartition): Provenance =>
-    source === PAYS_ETRANGER
-        ? { source: PAYS_ETRANGER, libelle: provenance }
-        : { source: DEPARTEMENT_FRANCAIS, code: provenance }
-
 export function toApprovisionnements(
     line: ExtractedLine,
     plan: Approvisionnement['planDApprovisionnement'],
@@ -91,7 +78,7 @@ export function toApprovisionnements(
         planDApprovisionnement: plan,
         fournisseur: normalizeFournisseur(matchedFournisseur),
         ressource: matchedRessource.code,
-        provenance: toProvenance(repartition),
+        provenance: provenanceOf(repartition),
         tonnageTotal: (line.read.tonnage * repartition.percentage) / 100,
         additionalDataFromDocument: line.read.additionalData,
         source,

@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import { DEPARTEMENT_FRANCAIS } from '@shared/core/domain/value-objects/provenance'
+import { OtherProvenancesNotCreatedError } from '../../usePlanData'
 import TabApprovisionnement, {
     type TabApprovisionnementProps,
 } from './TabApprovisionnement'
@@ -62,10 +63,12 @@ function approvisionnement(
 function renderTab(
     approvisionnements: readonly Approvisionnement[],
     {
+        onCreate = vi.fn(() => Promise.resolve()),
         onDuplicate = vi.fn(() => Promise.resolve()),
         onUpdate = vi.fn(() => Promise.resolve()),
         onDelete = vi.fn(() => Promise.resolve()),
     }: {
+        onCreate?: TabApprovisionnementProps['onCreate']
         onDuplicate?: TabApprovisionnementProps['onDuplicate']
         onUpdate?: TabApprovisionnementProps['onUpdate']
         onDelete?: TabApprovisionnementProps['onDelete']
@@ -76,7 +79,7 @@ function renderTab(
             approvisionnements={approvisionnements}
             documentNames={new Map([[341, 'plan-bcib-2023.xlsx']])}
             pays={[{ libelle: 'Espagne' }]}
-            onCreate={() => Promise.resolve()}
+            onCreate={onCreate}
             onDuplicate={onDuplicate}
             onUpdate={onUpdate}
             onDelete={onDelete}
@@ -90,6 +93,31 @@ function renderTab(
 }
 
 const dialog = () => screen.getByRole('dialog')
+
+function pick(list: HTMLElement, label: string) {
+    const option = within(list).getByRole('option', { name: label })
+    fireEvent.change(list, {
+        target: { value: option.getAttribute('value') },
+    })
+}
+
+const provenances = () =>
+    within(dialog()).getAllByRole('combobox', { name: /^Provenance/ })
+
+function typePercentage(index: number, value: string) {
+    const input = within(dialog()).getAllByRole('textbox', {
+        name: /^Répartition/,
+    })[index]
+    fireEvent.change(input, { target: { value } })
+    fireEvent.blur(input)
+}
+
+const addProvenance = () =>
+    fireEvent.click(
+        within(dialog()).getByRole('button', {
+            name: 'Ajouter une provenance',
+        })
+    )
 
 const bodyRows = () => screen.getAllByRole('row').slice(1)
 
@@ -126,6 +154,16 @@ describe('TabApprovisionnement', () => {
 
         expect(
             within(bodyRows()[0]).getByRole('cell', { name: 'À confirmer' })
+        ).toBeTruthy()
+    })
+
+    it('explains that each provenance is an approvisionnement of its own', () => {
+        renderTab([approvisionnement(1, '19')])
+
+        expect(
+            screen.getByText(
+                /^Chaque approvisionnement correspond à un fournisseur, une ressource et une provenance\./
+            )
         ).toBeTruthy()
     })
 
@@ -255,7 +293,7 @@ describe('TabApprovisionnement', () => {
             ).toBe('BOIS FICTIF ENERGIE — 00000000000001')
             expect(
                 within(dialog()).getByRole<HTMLInputElement>('textbox', {
-                    name: /Tonnage/,
+                    name: /^Tonnage total/,
                 }).value
             ).toBe('1200,5')
         })
@@ -281,10 +319,9 @@ describe('TabApprovisionnement', () => {
             )
 
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-            expect(onUpdate).toHaveBeenCalledWith(
-                1,
-                expect.objectContaining({ fournisseur: holzwerk })
-            )
+            expect(onUpdate).toHaveBeenCalledWith(1, [
+                expect.objectContaining({ fournisseur: holzwerk }),
+            ])
         })
 
         it('replaces the fournisseur with one sans SIRET', async () => {
@@ -311,12 +348,11 @@ describe('TabApprovisionnement', () => {
             )
 
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-            expect(onUpdate).toHaveBeenCalledWith(
-                1,
+            expect(onUpdate).toHaveBeenCalledWith(1, [
                 expect.objectContaining({
                     fournisseur: fournisseurSansSiret('Holzwerk Fiktiv GmbH'),
-                })
-            )
+                }),
+            ])
         })
 
         it('saves the fields and closes', async () => {
@@ -325,7 +361,9 @@ describe('TabApprovisionnement', () => {
 
             fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
             fireEvent.change(
-                within(dialog()).getByRole('textbox', { name: /Tonnage/ }),
+                within(dialog()).getByRole('textbox', {
+                    name: /^Tonnage total/,
+                }),
                 { target: { value: '900' } }
             )
             fireEvent.click(
@@ -333,14 +371,16 @@ describe('TabApprovisionnement', () => {
             )
 
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-            expect(onUpdate).toHaveBeenCalledWith(1, {
-                fournisseur: fournisseurEntreprise('00000000000001'),
-                ressource: '1A-PFA',
-                provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
-                tonnageTotal: 900,
-                hypothese: false,
-                commentaire: '',
-            })
+            expect(onUpdate).toHaveBeenCalledWith(1, [
+                {
+                    fournisseur: fournisseurEntreprise('00000000000001'),
+                    ressource: '1A-PFA',
+                    provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
+                    tonnageTotal: 900,
+                    hypothese: false,
+                    commentaire: '',
+                },
+            ])
         })
 
         it('saves the hypothesis and the comment', async () => {
@@ -353,7 +393,7 @@ describe('TabApprovisionnement', () => {
             ).toBeNull()
             fireEvent.click(
                 within(dialog()).getByRole('checkbox', {
-                    name: 'Hypothèse sur la provenance',
+                    name: 'Hypothèse sur la provenance 1',
                 })
             )
             expect(
@@ -361,7 +401,7 @@ describe('TabApprovisionnement', () => {
             ).toBeTruthy()
             fireEvent.click(
                 within(dialog()).getByRole('button', {
-                    name: 'Ajouter un commentaire',
+                    name: 'Ajouter un commentaire sur la provenance 1',
                 })
             )
             fireEvent.change(
@@ -373,13 +413,12 @@ describe('TabApprovisionnement', () => {
             )
 
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-            expect(onUpdate).toHaveBeenCalledWith(
-                1,
+            expect(onUpdate).toHaveBeenCalledWith(1, [
                 expect.objectContaining({
                     hypothese: true,
                     commentaire: 'À confirmer',
-                })
-            )
+                }),
+            ])
         })
 
         it('shows the comment of a commented approvisionnement, even once erased', () => {
@@ -399,13 +438,67 @@ describe('TabApprovisionnement', () => {
             expect(commentaire()?.value).toBe('À confirmer')
             expect(
                 within(dialog()).getByRole<HTMLInputElement>('checkbox', {
-                    name: 'Hypothèse sur la provenance',
+                    name: 'Hypothèse sur la provenance 1',
                 }).checked
             ).toBe(true)
 
             fireEvent.change(commentaire()!, { target: { value: '' } })
 
             expect(commentaire()).not.toBeNull()
+        })
+
+        it('replaces the approvisionnement with one per provenance', async () => {
+            const onUpdate = vi.fn(() => Promise.resolve())
+            renderTab([approvisionnement(1, '19')], { onUpdate })
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+            fireEvent.change(
+                within(dialog()).getByRole('textbox', {
+                    name: /^Tonnage total/,
+                }),
+                { target: { value: '1000' } }
+            )
+            typePercentage(0, '70')
+            addProvenance()
+            pick(provenances()[1], '87 – Haute-Vienne')
+            typePercentage(1, '30')
+            fireEvent.click(
+                within(dialog()).getByRole('button', { name: 'Enregistrer' })
+            )
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(onUpdate).toHaveBeenCalledWith(1, [
+                expect.objectContaining({
+                    provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
+                    tonnageTotal: 700,
+                }),
+                expect.objectContaining({
+                    provenance: { source: DEPARTEMENT_FRANCAIS, code: '87' },
+                    tonnageTotal: 300,
+                }),
+            ])
+        })
+
+        it('says when only the first provenance could be saved', async () => {
+            renderTab([approvisionnement(1, '19')], {
+                onUpdate: () =>
+                    Promise.reject(new OtherProvenancesNotCreatedError()),
+            })
+
+            fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
+            typePercentage(0, '70')
+            addProvenance()
+            pick(provenances()[1], '87 – Haute-Vienne')
+            typePercentage(1, '30')
+            fireEvent.click(
+                within(dialog()).getByRole('button', { name: 'Enregistrer' })
+            )
+
+            expect(
+                await within(dialog()).findByText(
+                    /la première provenance a été enregistrée, pas les autres/
+                )
+            ).toBeTruthy()
         })
 
         it('stays open and says so when the save fails', async () => {
@@ -428,7 +521,9 @@ describe('TabApprovisionnement', () => {
 
             fireEvent.click(screen.getByRole('button', { name: /^Modifier/ }))
             fireEvent.change(
-                within(dialog()).getByRole('textbox', { name: /Tonnage/ }),
+                within(dialog()).getByRole('textbox', {
+                    name: /^Tonnage total/,
+                }),
                 { target: { value: '-3' } }
             )
 
@@ -495,7 +590,7 @@ describe('TabApprovisionnement', () => {
 
             expect(
                 within(dialog()).getByRole('heading', {
-                    name: 'Nouvel approvisionnement',
+                    name: 'Créer un ou plusieurs approvisionnements',
                 })
             ).toBeTruthy()
         })
@@ -507,7 +602,7 @@ describe('TabApprovisionnement', () => {
 
             expect(
                 within(dialog()).getByText(
-                    "Si le document ne donne pas de provenance, indiquez le département de l'installation."
+                    "Si vous ne connaissez pas la provenance, cochez Hypothèse et indiquez le département de l'installation."
                 )
             ).toBeTruthy()
             expect(
@@ -515,6 +610,78 @@ describe('TabApprovisionnement', () => {
                     name: /Créer un pays/,
                 })
             ).toBeNull()
+        })
+
+        it('creates one approvisionnement per provenance', async () => {
+            const onCreate = vi.fn(() => Promise.resolve())
+            renderTab([], { onCreate })
+
+            openForm()
+            pick(
+                within(dialog()).getByRole('combobox', { name: /Ressource/ }),
+                '1A-PFA · Plaquettes forestières'
+            )
+            fireEvent.change(
+                within(dialog()).getByRole('textbox', {
+                    name: /^Tonnage total/,
+                }),
+                { target: { value: '1000' } }
+            )
+            pick(provenances()[0], '19 – Corrèze')
+            typePercentage(0, '60')
+            addProvenance()
+            pick(provenances()[1], '87 – Haute-Vienne')
+            typePercentage(1, '30')
+
+            expect(
+                within(dialog()).getByText('La répartition ne fait pas 100 %.')
+            ).toBeTruthy()
+            fireEvent.click(
+                within(dialog()).getByRole('button', {
+                    name: 'Créer les 2 approvisionnements',
+                })
+            )
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(onCreate).toHaveBeenCalledWith([
+                expect.objectContaining({
+                    provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
+                    tonnageTotal: 600,
+                }),
+                expect.objectContaining({
+                    provenance: { source: DEPARTEMENT_FRANCAIS, code: '87' },
+                    tonnageTotal: 300,
+                }),
+            ])
+        })
+
+        it('waits for every provenance to be chosen', () => {
+            renderTab([])
+
+            openForm()
+            pick(
+                within(dialog()).getByRole('combobox', { name: /Ressource/ }),
+                '1A-PFA · Plaquettes forestières'
+            )
+            fireEvent.change(
+                within(dialog()).getByRole('textbox', {
+                    name: /^Tonnage total/,
+                }),
+                { target: { value: '1000' } }
+            )
+            pick(provenances()[0], '19 – Corrèze')
+            addProvenance()
+
+            expect(
+                within(dialog()).getByRole<HTMLButtonElement>('button', {
+                    name: 'Créer les 2 approvisionnements',
+                }).disabled
+            ).toBe(true)
+            expect(
+                within(dialog()).getByText(
+                    'Pour enregistrer, renseignez chaque provenance, une répartition supérieure à 0 % pour chaque provenance.'
+                )
+            ).toBeTruthy()
         })
     })
 })

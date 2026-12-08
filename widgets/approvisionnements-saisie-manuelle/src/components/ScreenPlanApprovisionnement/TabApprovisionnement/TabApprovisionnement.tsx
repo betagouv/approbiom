@@ -24,6 +24,7 @@ import {
 } from '../../../approvisionnement-form'
 import type { SiretLookup } from '@shared/core/application/services/find-entreprise-by-siret'
 import { FOURNISSEUR_NOT_GIVEN } from '@shared/react/ui/components/FournisseurField'
+import { OtherProvenancesNotCreatedError } from '../../usePlanData'
 import EmptyPlan from '../EmptyPlan'
 import ApprovisionnementModal from './ApprovisionnementModal'
 import DeleteApprovisionnementModal from './DeleteApprovisionnementModal'
@@ -117,10 +118,11 @@ export type TabApprovisionnementProps = Referentiels & {
     approvisionnements: readonly Approvisionnement[]
     documentNames: ReadonlyMap<Attachment['id'], string>
     pays: readonly Pays[]
-    onCreate: (fields: EditableFields) => Promise<void>
+    onCreate: (fields: EditableFields[]) => Promise<void>
+    /** Replaces the approvisionnement with one per provenance of the form. */
     onUpdate: (
         id: Approvisionnement['id'],
-        fields: EditableFields
+        fields: EditableFields[]
     ) => Promise<void>
     onDelete: (id: Approvisionnement['id']) => Promise<void>
     onDuplicate: (fields: EditableFields) => Promise<void>
@@ -288,14 +290,22 @@ export default function TabApprovisionnement({
             {rows.length === 0 ? (
                 <EmptyPlan />
             ) : (
-                <DataTable
-                    caption="Approvisionnements du plan"
-                    hideCaption
-                    bordered
-                    multiLine
-                    rows={shownRows}
-                    columns={columns}
-                />
+                <>
+                    <Alert severity="info" size="sm">
+                        Chaque approvisionnement correspond à un fournisseur,
+                        une ressource et une provenance. Un approvisionnement
+                        saisi avec plusieurs provenances apparaît donc une fois
+                        par provenance.
+                    </Alert>
+                    <DataTable
+                        caption="Approvisionnements du plan"
+                        hideCaption
+                        bordered
+                        multiLine
+                        rows={shownRows}
+                        columns={columns}
+                    />
+                </>
             )}
 
             <div className="tab-approvisionnement__footer">
@@ -311,10 +321,16 @@ export default function TabApprovisionnement({
             {adding && (
                 <ApprovisionnementModal
                     {...formProps}
-                    title="Nouvel approvisionnement"
-                    submitLabel="Créer l'approvisionnement"
+                    title="Créer un ou plusieurs approvisionnements"
+                    submitLabel={(count) =>
+                        count > 1
+                            ? `Créer les ${count} approvisionnements`
+                            : "Créer l'approvisionnement"
+                    }
                     initial={EMPTY_FORM}
-                    failureMessage="La création a échoué. L'approvisionnement n'a pas été ajouté au plan. Réessayez."
+                    failureMessage={() =>
+                        "La création a échoué. Aucun approvisionnement n'a été ajouté au plan. Réessayez."
+                    }
                     onSubmit={async (fields) => {
                         await onCreate(fields)
                         setAdding(false)
@@ -327,9 +343,13 @@ export default function TabApprovisionnement({
                 <ApprovisionnementModal
                     {...formProps}
                     title="Modifier l'approvisionnement"
-                    submitLabel="Enregistrer"
+                    submitLabel={() => 'Enregistrer'}
                     initial={toForm(edited)}
-                    failureMessage="L'enregistrement a échoué. Vos modifications n'ont pas été prises en compte. Réessayez."
+                    failureMessage={(error) =>
+                        error instanceof OtherProvenancesNotCreatedError
+                            ? "L'enregistrement n'est pas terminé : la première provenance a été enregistrée, pas les autres. Réessayez pour les ajouter."
+                            : "L'enregistrement a échoué. Vos modifications n'ont pas été prises en compte. Réessayez."
+                    }
                     onSubmit={async (fields) => {
                         await onUpdate(edited.id, fields)
                         setEditedId(null)

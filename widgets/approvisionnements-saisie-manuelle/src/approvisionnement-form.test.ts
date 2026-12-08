@@ -6,10 +6,12 @@ import {
 } from '@shared/core/domain/value-objects/provenance'
 import {
     EMPTY_FORM,
+    missingFields,
     parseTonnage,
     toEditableFields,
     toForm,
 } from './approvisionnement-form'
+import type { ProvenanceRepartition } from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import { fournisseurEntreprise } from '@shared/core/domain/value-objects/fournisseur'
 
 const APPROVISIONNEMENT: Approvisionnement = {
@@ -37,15 +39,21 @@ describe('parseTonnage', () => {
     })
 })
 
+const REPARTITION: ProvenanceRepartition = {
+    source: DEPARTEMENT_FRANCAIS,
+    provenance: '19',
+    percentage: 100,
+    hypothese: false,
+    commentaire: '',
+}
+
 describe('toForm', () => {
-    it('fills the fields with the approvisionnement', () => {
+    it('fills the fields with the approvisionnement, as its only provenance', () => {
         expect(toForm(APPROVISIONNEMENT)).toEqual({
             fournisseur: fournisseurEntreprise('00000000000002'),
             ressource: '1A-PFA',
-            provenance: 'Département français|19',
             tonnage: '1200,5',
-            hypothese: false,
-            commentaire: '',
+            distribution: [REPARTITION],
         })
     })
 
@@ -55,13 +63,58 @@ describe('toForm', () => {
         ).toBeUndefined()
     })
 
+    it('reads a country as a country', () => {
+        expect(
+            toForm({
+                ...APPROVISIONNEMENT,
+                provenance: { source: PAYS_ETRANGER, libelle: 'Espagne' },
+            }).distribution
+        ).toEqual([
+            { ...REPARTITION, source: PAYS_ETRANGER, provenance: 'Espagne' },
+        ])
+    })
+
     it('leaves a blank département to be chosen again', () => {
         expect(
             toForm({
                 ...APPROVISIONNEMENT,
                 provenance: { source: DEPARTEMENT_FRANCAIS, code: '' },
-            }).provenance
-        ).toBeNull()
+            }).distribution[0].provenance
+        ).toBe('')
+    })
+})
+
+describe('missingFields', () => {
+    it('asks for everything on an empty form', () => {
+        expect(missingFields(EMPTY_FORM)).toEqual([
+            'la ressource',
+            'un tonnage total supérieur ou égal à 0',
+            'la provenance',
+        ])
+    })
+
+    it('asks for each provenance when there are several', () => {
+        expect(
+            missingFields({
+                ...toForm(APPROVISIONNEMENT),
+                distribution: [REPARTITION, { ...REPARTITION, provenance: '' }],
+            })
+        ).toEqual(['chaque provenance'])
+    })
+
+    it('asks for a répartition above 0 % for each provenance', () => {
+        expect(
+            missingFields({
+                ...toForm(APPROVISIONNEMENT),
+                distribution: [REPARTITION, { ...REPARTITION, percentage: 0 }],
+            })
+        ).toEqual(['une répartition supérieure à 0 % pour chaque provenance'])
+    })
+
+    it('asks for a provenance when none is left', () => {
+        expect(
+            missingFields({ ...toForm(APPROVISIONNEMENT), distribution: [] })
+        ).toEqual(['au moins une provenance'])
     })
 })
 
@@ -70,14 +123,48 @@ describe('toEditableFields', () => {
         const { fournisseur, ressource, provenance, tonnageTotal } =
             APPROVISIONNEMENT
 
-        expect(toEditableFields(toForm(APPROVISIONNEMENT))).toEqual({
-            fournisseur,
-            ressource,
-            provenance,
-            tonnageTotal,
-            hypothese: false,
-            commentaire: '',
+        expect(toEditableFields(toForm(APPROVISIONNEMENT))).toEqual([
+            {
+                fournisseur,
+                ressource,
+                provenance,
+                tonnageTotal,
+                hypothese: false,
+                commentaire: '',
+            },
+        ])
+    })
+
+    it('gives one approvisionnement per provenance, with its share of the tonnage', () => {
+        const fields = toEditableFields({
+            ...toForm(APPROVISIONNEMENT),
+            tonnage: '1000',
+            distribution: [
+                { ...REPARTITION, percentage: 60 },
+                {
+                    source: PAYS_ETRANGER,
+                    provenance: 'Espagne',
+                    percentage: 30,
+                    hypothese: true,
+                    commentaire: 'À confirmer',
+                },
+            ],
         })
+
+        expect(fields).toMatchObject([
+            {
+                provenance: { source: DEPARTEMENT_FRANCAIS, code: '19' },
+                tonnageTotal: 600,
+                hypothese: false,
+                commentaire: '',
+            },
+            {
+                provenance: { source: PAYS_ETRANGER, libelle: 'Espagne' },
+                tonnageTotal: 300,
+                hypothese: true,
+                commentaire: 'À confirmer',
+            },
+        ])
     })
 
     it('keeps the hypothesis and the comment of the approvisionnement', () => {
@@ -89,19 +176,9 @@ describe('toEditableFields', () => {
             })
         )
 
-        expect(fields).toMatchObject({
-            hypothese: true,
-            commentaire: 'À confirmer',
-        })
-    })
-
-    it('reads a country back as a country', () => {
-        expect(
-            toEditableFields({
-                ...toForm(APPROVISIONNEMENT),
-                provenance: 'Pays étranger|Espagne',
-            })?.provenance
-        ).toEqual({ source: PAYS_ETRANGER, libelle: 'Espagne' })
+        expect(fields).toMatchObject([
+            { hypothese: true, commentaire: 'À confirmer' },
+        ])
     })
 
     it('writes « Non renseigné » as no fournisseur', () => {
@@ -109,7 +186,7 @@ describe('toEditableFields', () => {
             toEditableFields({
                 ...toForm(APPROVISIONNEMENT),
                 fournisseur: undefined,
-            })
+            })?.[0]
         ).toHaveProperty('fournisseur', undefined)
     })
 
@@ -119,8 +196,9 @@ describe('toEditableFields', () => {
 
     it.each([
         ['ressource', null],
-        ['provenance', null],
         ['tonnage', ''],
+        ['distribution', []],
+        ['distribution', [{ ...REPARTITION, provenance: '' }]],
     ])('cannot be saved without a %s', (field, value) => {
         expect(
             toEditableFields({ ...toForm(APPROVISIONNEMENT), [field]: value })

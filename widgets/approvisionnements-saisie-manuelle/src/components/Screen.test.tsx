@@ -103,9 +103,12 @@ describe('Screen', () => {
             '1A-PFA · Plaquettes forestières'
         )
         pick(form.getByRole('combobox', { name: /Provenance/ }), '19 – Corrèze')
-        fireEvent.change(form.getByRole('textbox', { name: /Tonnage/ }), {
-            target: { value: '450' },
-        })
+        fireEvent.change(
+            form.getByRole('textbox', { name: /^Tonnage total/ }),
+            {
+                target: { value: '450' },
+            }
+        )
         fireEvent.click(
             form.getByRole('button', { name: "Créer l'approvisionnement" })
         )
@@ -146,9 +149,9 @@ describe('Screen', () => {
             })
         )
 
-        expect((await screen.findByRole('status')).textContent).toBe(
-            'Approvisionnement supprimé.'
-        )
+        expect(
+            await screen.findByText('Approvisionnement supprimé.')
+        ).toBeTruthy()
         expect(deleteApprovisionnement).toHaveBeenCalledWith(7)
         expect(
             within(screen.getByRole('tabpanel')).getByText(

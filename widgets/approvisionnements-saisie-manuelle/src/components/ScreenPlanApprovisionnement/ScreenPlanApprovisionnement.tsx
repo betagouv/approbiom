@@ -26,10 +26,10 @@ export type ScreenPlanApprovisionnementProps = Referentiels & {
         plan: Attachment['planDApprovisionnement']
     ) => Promise<readonly Attachment[]>
     onChangePlan: () => void
-    onCreate: (fields: EditableFields) => Promise<void>
+    onCreate: (fields: EditableFields[]) => Promise<void>
     onUpdate: (
         id: Approvisionnement['id'],
-        fields: EditableFields
+        fields: EditableFields[]
     ) => Promise<void>
     onDelete: (id: Approvisionnement['id']) => Promise<void>
     onCreateEntreprise: (entreprise: Entreprise) => Promise<void>
@@ -87,19 +87,27 @@ export default function ScreenPlanApprovisionnement({
                                     setShownAlert(null)
                                     await onCreate(fields)
                                     setShownAlert(
-                                        success('Approvisionnement créé.')
+                                        success(
+                                            fields.length > 1
+                                                ? `${fields.length} approvisionnements créés.`
+                                                : 'Approvisionnement créé.'
+                                        )
                                     )
                                 }}
                                 onUpdate={async (id, fields) => {
                                     setShownAlert(null)
                                     await onUpdate(id, fields)
                                     setShownAlert(
-                                        success('Approvisionnement modifié.')
+                                        success(
+                                            fields.length > 1
+                                                ? `Approvisionnement modifié et réparti sur ${fields.length} provenances.`
+                                                : 'Approvisionnement modifié.'
+                                        )
                                     )
                                 }}
                                 onDuplicate={async (fields) => {
                                     setShownAlert(null)
-                                    await onCreate(fields)
+                                    await onCreate([fields])
                                     setShownAlert(
                                         success('Approvisionnement dupliqué.')
                                     )

@@ -1,21 +1,24 @@
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import type { Fournisseur } from '@shared/core/domain/value-objects/fournisseur'
 import {
+    provenanceOf,
+    type ProvenanceRepartition,
+} from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
+import {
     DEPARTEMENT_FRANCAIS,
     PAYS_ETRANGER,
-    type Provenance,
 } from '@shared/core/domain/value-objects/provenance'
 import { isValidTonnage } from '@shared/core/domain/value-objects/tonnage'
 
 export type ApprovisionnementForm = {
     fournisseur: Fournisseur | undefined
     ressource: string | null
-    provenance: string | null
+    /** The tonnage of every provenance together, as typed. */
     tonnage: string
-    hypothese: boolean
-    commentaire: string
+    distribution: ProvenanceRepartition[]
 }
 
+/** The fields of one approvisionnement: the form gives one per provenance. */
 export type EditableFields = Pick<
     Approvisionnement,
     | 'fournisseur'
@@ -25,19 +28,6 @@ export type EditableFields = Pick<
     | 'hypothese'
     | 'commentaire'
 >
-
-export const provenanceKey = (provenance: Provenance) =>
-    provenance.source === PAYS_ETRANGER
-        ? `${PAYS_ETRANGER}|${provenance.libelle}`
-        : `${DEPARTEMENT_FRANCAIS}|${provenance.code}`
-
-function toProvenance(key: string): Provenance {
-    const [source, value] = key.split(/\|(.*)/)
-
-    return source === PAYS_ETRANGER
-        ? { source: PAYS_ETRANGER, libelle: value }
-        : { source: DEPARTEMENT_FRANCAIS, code: value }
-}
 
 export function parseTonnage(text: string): number | null {
     const tonnage = Number(text.replace(/\s/g, '').replace(',', '.'))
@@ -65,42 +55,77 @@ export function toForm(
     return {
         fournisseur,
         ressource,
-        provenance:
-            provenance.source === DEPARTEMENT_FRANCAIS && provenance.code === ''
-                ? null
-                : provenanceKey(provenance),
         tonnage: NUMBER.format(tonnageTotal),
-        hypothese: hypothese ?? false,
-        commentaire: commentaire ?? '',
+        distribution: [
+            {
+                source: provenance.source,
+                provenance:
+                    provenance.source === PAYS_ETRANGER
+                        ? provenance.libelle
+                        : provenance.code,
+                percentage: 100,
+                hypothese: hypothese ?? false,
+                commentaire: commentaire ?? '',
+            },
+        ],
     }
 }
 
 export const EMPTY_FORM: ApprovisionnementForm = {
     fournisseur: undefined,
     ressource: null,
-    provenance: null,
     tonnage: '',
-    hypothese: false,
-    commentaire: '',
+    distribution: [
+        {
+            source: DEPARTEMENT_FRANCAIS,
+            provenance: '',
+            percentage: 100,
+            hypothese: false,
+            commentaire: '',
+        },
+    ],
+}
+
+export function missingFields(form: ApprovisionnementForm): string[] {
+    const { ressource, tonnage, distribution } = form
+    const unchosen = distribution.filter(
+        ({ provenance }) => provenance === ''
+    ).length
+
+    return [
+        ressource === null && 'la ressource',
+        parseTonnage(tonnage) === null &&
+            'un tonnage total supérieur ou égal à 0',
+        distribution.length === 0 && 'au moins une provenance',
+        unchosen > 0 &&
+            (distribution.length > 1 ? 'chaque provenance' : 'la provenance'),
+        // A provenance at 0 % would be saved as an approvisionnement of 0 t.
+        distribution.some(({ percentage }) => !(percentage > 0)) &&
+            (distribution.length > 1
+                ? 'une répartition supérieure à 0 % pour chaque provenance'
+                : 'une répartition supérieure à 0 %'),
+    ].filter((field) => field !== false)
 }
 
 export function toEditableFields(
     form: ApprovisionnementForm
-): EditableFields | null {
-    const tonnageTotal = parseTonnage(form.tonnage)
+): EditableFields[] | null {
+    const tonnage = parseTonnage(form.tonnage)
     if (
         form.ressource === null ||
-        form.provenance === null ||
-        tonnageTotal === null
+        tonnage === null ||
+        missingFields(form).length > 0
     )
         return null
 
-    return {
-        fournisseur: form.fournisseur,
-        ressource: form.ressource,
-        provenance: toProvenance(form.provenance),
-        tonnageTotal,
-        hypothese: form.hypothese,
-        commentaire: form.commentaire,
-    }
+    const { fournisseur, ressource } = form
+
+    return form.distribution.map((repartition) => ({
+        fournisseur,
+        ressource,
+        provenance: provenanceOf(repartition),
+        tonnageTotal: (tonnage * repartition.percentage) / 100,
+        hypothese: repartition.hypothese ?? false,
+        commentaire: repartition.commentaire ?? '',
+    }))
 }
