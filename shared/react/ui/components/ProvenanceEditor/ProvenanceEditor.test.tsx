@@ -24,6 +24,7 @@ function renderEditor(repartition: Partial<ProvenanceRepartition> = {}) {
                 },
             ]}
             pays={[{ libelle: 'Espagne' }]}
+            emptyMessage="Aucune provenance."
             onChange={onChange}
         />
     )

@@ -4,6 +4,7 @@ import '@gouvfr/dsfr/dist/component/input/input.main.min.css'
 import '@gouvfr/dsfr/dist/utility/icons/icons-system/icons-system.main.min.css'
 
 import { useId, useState } from 'react'
+import Alert from '@shared/react/ui/components/Alert'
 import Select, { type SelectItem } from '@shared/react/ui/components/Select'
 import Toggle from '@shared/react/ui/components/Toggle'
 import type { DepartementsByRegion } from '@shared/core/application/ports/referentiel-geo'
@@ -42,6 +43,8 @@ export type ProvenanceEditorProps = {
     tonnage: number
     departementsByRegion: readonly DepartementsByRegion[]
     pays: readonly Pays[]
+    /** Shown while the distribution has no provenance. */
+    emptyMessage: string
     onChange: (distribution: ProvenanceRepartition[]) => void
 }
 
@@ -50,6 +53,7 @@ export default function ProvenanceEditor({
     tonnage,
     departementsByRegion,
     pays,
+    emptyMessage,
     onChange,
 }: ProvenanceEditorProps) {
     const id = useId()
@@ -151,10 +155,15 @@ export default function ProvenanceEditor({
 
     return (
         <div className="provenance-editor">
+            <div className="fr-mb-1w">
+                <Alert severity="info" size="sm">
+                    Si vous ne connaissez pas la provenance, cochez Hypothèse et
+                    indiquez le département de l&apos;installation.
+                </Alert>
+            </div>
             {rows.length === 0 ? (
                 <p className="fr-text--sm fr-my-1w provenance-editor__mention">
-                    Aucune provenance trouvée. Ajoutez-les à partir de la valeur
-                    du document.
+                    {emptyMessage}
                 </p>
             ) : (
                 <ul className="fr-raw-list provenance-editor__rows">
