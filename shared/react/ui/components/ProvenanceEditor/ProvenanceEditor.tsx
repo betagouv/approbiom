@@ -354,7 +354,11 @@ export default function ProvenanceEditor({
                                 key: nextKey,
                                 source: DEPARTEMENT_FRANCAIS,
                                 provenance: '',
-                                percentage: 0,
+                                // What the others leave, so that the total starts at 100 %.
+                                percentage: Math.max(
+                                    0,
+                                    round(100 - totalPercentage)
+                                ),
                             },
                         ])
                         setNextKey(nextKey + 1)

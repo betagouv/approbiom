@@ -132,4 +132,30 @@ describe('ProvenanceEditor', () => {
 
         expect(commentaire()).not.toBeNull()
     })
+
+    it('starts an added provenance with what the others leave of 100 %', () => {
+        const onChange = renderEditor()
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajouter une provenance' })
+        )
+
+        expect(onChange).toHaveBeenLastCalledWith([
+            expect.objectContaining({ provenance: 'Espagne', percentage: 60 }),
+            expect.objectContaining({ provenance: '', percentage: 40 }),
+        ])
+    })
+
+    it('starts an added provenance at 0 % once the others make 100 %', () => {
+        const onChange = renderEditor({ percentage: 100 })
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ajouter une provenance' })
+        )
+
+        expect(onChange).toHaveBeenLastCalledWith([
+            expect.objectContaining({ percentage: 100 }),
+            expect.objectContaining({ provenance: '', percentage: 0 }),
+        ])
+    })
 })
