@@ -15,6 +15,7 @@ export type ApprovisionnementRow = {
     provenance: string
     hypothese: boolean
     tonnage: number
+    commentaire: string
     // Null for an approvisionnement typed in by hand.
     source: string | null
     duplicate: string | null
@@ -60,6 +61,7 @@ export function toApprovisionnementRows(
                 tonnageTotal,
                 source,
                 hypothese,
+                commentaire,
             } = approvisionnement
 
             return {
@@ -76,6 +78,7 @@ export function toApprovisionnementRows(
                               provenance.code),
                     hypothese: hypothese ?? false,
                     tonnage: tonnageTotal,
+                    commentaire: commentaire ?? '',
                     source:
                         source === undefined
                             ? null

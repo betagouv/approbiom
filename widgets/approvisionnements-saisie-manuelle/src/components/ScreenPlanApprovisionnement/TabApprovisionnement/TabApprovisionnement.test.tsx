@@ -114,8 +114,19 @@ describe('TabApprovisionnement', () => {
             '1A-PFA · Plaquettes forestières',
             'Corrèze (19)',
             '1 200,5',
+            '',
             'Saisie manuelle',
         ])
+    })
+
+    it("shows an approvisionnement's comment", () => {
+        renderTab([
+            { ...approvisionnement(1, '19'), commentaire: 'À confirmer' },
+        ])
+
+        expect(
+            within(bodyRows()[0]).getByRole('cell', { name: 'À confirmer' })
+        ).toBeTruthy()
     })
 
     it('names the document an approvisionnement was imported from', () => {

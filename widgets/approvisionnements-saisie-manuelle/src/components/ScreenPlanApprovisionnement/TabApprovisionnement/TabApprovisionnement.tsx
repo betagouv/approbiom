@@ -83,6 +83,15 @@ const DATA_COLUMNS: readonly Column<ApprovisionnementRow>[] = [
         ),
     },
     {
+        id: 'commentaire',
+        header: 'Commentaire',
+        render: ({ commentaire }) => (
+            <span className="tab-approvisionnement__commentaire">
+                {commentaire}
+            </span>
+        ),
+    },
+    {
         id: 'source',
         header: 'Source',
         render: ({ source }) =>

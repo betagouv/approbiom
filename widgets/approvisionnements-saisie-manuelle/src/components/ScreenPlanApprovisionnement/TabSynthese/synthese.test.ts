@@ -14,6 +14,7 @@ const row = (
     provenance,
     hypothese: false,
     tonnage,
+    commentaire: '',
     source: null,
     duplicate: null,
 })

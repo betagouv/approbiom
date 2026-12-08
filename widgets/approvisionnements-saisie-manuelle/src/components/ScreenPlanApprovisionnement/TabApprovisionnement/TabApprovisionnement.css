@@ -29,6 +29,13 @@
     white-space: nowrap;
 }
 
+.tab-approvisionnement__commentaire {
+    display: block;
+    min-width: 12rem;
+    max-width: 20rem;
+    white-space: pre-line;
+}
+
 .tab-approvisionnement__number {
     display: block;
     font-variant-numeric: tabular-nums;
