@@ -11,34 +11,26 @@
     align-items: start;
 }
 
-/* Wraps the tonnage below the provenance when the modal is too narrow for both. */
-.approvisionnement-modal__row > :last-child {
-    flex: 0 1 12rem;
-}
-
 .approvisionnement-modal__row > * {
     margin-bottom: 0;
 }
 
-/* The switch sits on the line of the Provenance label, so that it reads as part of that field. */
-.approvisionnement-modal__provenance {
-    position: relative;
+/* Wraps the tonnage below the ressource when the modal is too narrow for both. */
+.approvisionnement-modal__ressource {
     flex: 1 1 14rem;
 }
 
-.approvisionnement-modal__hypothese {
-    position: absolute;
-    top: 0;
-    right: 0;
-}
-
-.approvisionnement-modal__hypothese .fr-toggle {
-    padding: 0;
+.approvisionnement-modal__tonnage {
+    flex: 0 1 14rem;
 }
 
 .approvisionnement-modal__number {
     font-variant-numeric: tabular-nums;
     text-align: right;
+}
+
+.approvisionnement-modal__repartition {
+    margin: 0;
 }
 
 .approvisionnement-modal__mention {

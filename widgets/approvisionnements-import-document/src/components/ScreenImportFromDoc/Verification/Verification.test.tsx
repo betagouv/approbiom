@@ -365,14 +365,14 @@ describe('Verification', () => {
         ).toBeTruthy()
     })
 
-    it('reminds to give the département of the installation when the document gives no provenance', () => {
+    it('reminds to give the département of the installation when the provenance is unknown', () => {
         renderVerification([line(1, NON_VERIFIEE)])
 
         fireEvent.click(screen.getByRole('button', { name: /^Voir\/Modifier/ }))
 
         expect(
             within(dialog()).getByText(
-                "Si le document ne donne pas de provenance, indiquez le département de l'installation."
+                "Si vous ne connaissez pas la provenance, cochez Hypothèse et indiquez le département de l'installation."
             )
         ).toBeTruthy()
     })

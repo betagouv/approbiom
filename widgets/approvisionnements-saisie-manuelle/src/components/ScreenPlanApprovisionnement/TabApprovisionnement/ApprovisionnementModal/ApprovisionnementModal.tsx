@@ -7,16 +7,13 @@ import '@gouvfr/dsfr/dist/utility/icons/icons-system/icons-system.main.min.css'
 import { useId, useState } from 'react'
 import Alert from '@shared/react/ui/components/Alert'
 import Modal from '@shared/react/ui/components/Modal'
-import Select, { type SelectItem } from '@shared/react/ui/components/Select'
-import Toggle from '@shared/react/ui/components/Toggle'
+import Select from '@shared/react/ui/components/Select'
+import ProvenanceEditor from '@shared/react/ui/components/ProvenanceEditor'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { Pays } from '@shared/core/domain/value-objects/pays'
-import {
-    DEPARTEMENT_FRANCAIS,
-    PAYS_ETRANGER,
-} from '@shared/core/domain/value-objects/provenance'
 import type { Referentiels } from '../../../../referentiels'
 import {
+    missingFields,
     parseTonnage,
     toEditableFields,
     type ApprovisionnementForm,
@@ -28,10 +25,11 @@ import FournisseurField from '@shared/react/ui/components/FournisseurField'
 export type ApprovisionnementModalProps = Referentiels & {
     pays: readonly Pays[]
     title: string
-    submitLabel: string
+    /** Given the number of approvisionnements the form will save. */
+    submitLabel: (count: number) => string
     initial: ApprovisionnementForm
-    failureMessage: string
-    onSubmit: (fields: EditableFields) => Promise<void>
+    failureMessage: (error: unknown) => string
+    onSubmit: (fields: EditableFields[]) => Promise<void>
     onClose: () => void
     onCreateEntreprise: (entreprise: Entreprise) => Promise<void>
     findEntrepriseBySiret: (siret: string) => Promise<SiretLookup>
@@ -52,13 +50,10 @@ export default function ApprovisionnementModal({
     findEntrepriseBySiret,
 }: ApprovisionnementModalProps) {
     const tonnageId = useId()
-    const commentaireId = useId()
     const [form, setForm] = useState(initial)
     const [tonnageTouched, setTonnageTouched] = useState(false)
-    // Once shown, the field stays, even when its comment is erased.
-    const [commentOpened, setCommentOpened] = useState(false)
     const [saving, setSaving] = useState(false)
-    const [failed, setFailed] = useState(false)
+    const [failure, setFailure] = useState<string | null>(null)
 
     const set = (changes: Partial<ApprovisionnementForm>) =>
         setForm((previous) => ({ ...previous, ...changes }))
@@ -67,45 +62,22 @@ export default function ApprovisionnementModal({
         value: code,
         label: `${code} · ${title}`,
     }))
-    const provenanceOptions: SelectItem<string>[] = [
-        ...departementsByRegion.map(({ region, departements }) => ({
-            id: region.reg,
-            label: region.libelle,
-            options: departements.map(({ dep, libelle }) => ({
-                value: `${DEPARTEMENT_FRANCAIS}|${dep}`,
-                label: `${dep} – ${libelle}`,
-            })),
-        })),
-        {
-            id: 'pays',
-            label: 'Pays étrangers',
-            options: pays.map(({ libelle }) => ({
-                value: `${PAYS_ETRANGER}|${libelle}`,
-                label: libelle,
-            })),
-        },
-    ]
 
     const fields = toEditableFields(form)
+    const tonnage = parseTonnage(form.tonnage)
     const tonnageInvalid =
-        (tonnageTouched || form.tonnage.trim() !== '') &&
-        parseTonnage(form.tonnage) === null
-    const missing = [
-        form.ressource === null && 'la ressource',
-        form.provenance === null && 'la provenance',
-        parseTonnage(form.tonnage) === null &&
-            'un tonnage supérieur ou égal à 0',
-    ].filter(Boolean)
+        (tonnageTouched || form.tonnage.trim() !== '') && tonnage === null
+    const missing = missingFields(form)
 
     async function submit() {
         if (!fields) return
 
         setSaving(true)
-        setFailed(false)
+        setFailure(null)
         try {
             await onSubmit(fields)
-        } catch {
-            setFailed(true)
+        } catch (error) {
+            setFailure(failureMessage(error))
             setSaving(false)
         }
     }
@@ -125,7 +97,7 @@ export default function ApprovisionnementModal({
                             disabled={!fields || saving}
                             onClick={() => void submit()}
                         >
-                            {submitLabel}
+                            {submitLabel(form.distribution.length)}
                         </button>
                     </li>
                     <li>
@@ -141,9 +113,9 @@ export default function ApprovisionnementModal({
             }
         >
             <div className="approvisionnement-modal">
-                {failed && (
+                {failure && (
                     <Alert severity="error" size="sm">
-                        {failureMessage}
+                        {failure}
                     </Alert>
                 )}
 
@@ -156,54 +128,22 @@ export default function ApprovisionnementModal({
                         findEntrepriseBySiret={findEntrepriseBySiret}
                     />
                 </div>
-                <Select
-                    label="Ressource"
-                    description="Obligatoire"
-                    placeholder="Choisir une ressource"
-                    options={ressourceOptions}
-                    value={form.ressource}
-                    onChange={(ressource) => set({ ressource })}
-                />
-                <Alert severity="info" size="sm">
-                    Si le document ne donne pas de provenance, indiquez le
-                    département de l&apos;installation.
-                </Alert>
                 <div className="approvisionnement-modal__row">
-                    <div className="approvisionnement-modal__provenance">
+                    <div className="approvisionnement-modal__ressource">
                         <Select
-                            label="Provenance"
+                            label="Ressource"
                             description="Obligatoire"
-                            placeholder="Choisir une provenance"
-                            options={provenanceOptions}
-                            value={form.provenance}
-                            onChange={(provenance) => set({ provenance })}
+                            placeholder="Choisir une ressource"
+                            options={ressourceOptions}
+                            value={form.ressource}
+                            onChange={(ressource) => set({ ressource })}
                         />
-                        <div className="approvisionnement-modal__hypothese">
-                            <Toggle
-                                label={
-                                    <>
-                                        Hypothèse{' '}
-                                        <span className="fr-sr-only">
-                                            sur la provenance
-                                        </span>
-                                    </>
-                                }
-                                labelLeft
-                                checked={form.hypothese}
-                                onChange={(hypothese) => set({ hypothese })}
-                            />
-                        </div>
-                        {form.hypothese && (
-                            <p className="fr-message fr-message--info fr-m-0">
-                                La provenance est une hypothèse.
-                            </p>
-                        )}
                     </div>
                     <div
-                        className={`fr-input-group${tonnageInvalid ? ' fr-input-group--error' : ''}`}
+                        className={`fr-input-group fr-mb-0 approvisionnement-modal__tonnage${tonnageInvalid ? ' fr-input-group--error' : ''}`}
                     >
                         <label className="fr-label" htmlFor={tonnageId}>
-                            Tonnage (t MV/an)
+                            Tonnage total (t MV/an)
                             <span className="fr-hint-text">Obligatoire</span>
                         </label>
                         <input
@@ -234,39 +174,19 @@ export default function ApprovisionnementModal({
                     </div>
                 </div>
 
-                {commentOpened || form.commentaire ? (
-                    <div className="fr-input-group fr-mb-0">
-                        <label className="fr-label" htmlFor={commentaireId}>
-                            Commentaire
-                            <span className="fr-hint-text">
-                                Indications sur l&apos;approvisionnement :
-                                hypothèses, fiabilité des données…
-                            </span>
-                        </label>
-                        <textarea
-                            id={commentaireId}
-                            className="fr-input"
-                            rows={2}
-                            // Only when just asked for: not when editing a commented approvisionnement.
-                            autoFocus={commentOpened}
-                            value={form.commentaire}
-                            onChange={(event) => {
-                                setCommentOpened(true)
-                                set({ commentaire: event.target.value })
-                            }}
-                        />
-                    </div>
-                ) : (
-                    <div>
-                        <button
-                            type="button"
-                            className="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-btn--icon-left fr-icon-add-line"
-                            onClick={() => setCommentOpened(true)}
-                        >
-                            Ajouter un commentaire
-                        </button>
-                    </div>
-                )}
+                <fieldset className="fr-fieldset fr-mb-0 approvisionnement-modal__repartition">
+                    <legend className="fr-fieldset__legend fr-text--regular fr-text--sm fr-p-0 fr-mb-1w">
+                        Répartition par provenance
+                    </legend>
+                    <ProvenanceEditor
+                        distribution={form.distribution}
+                        tonnage={tonnage ?? 0}
+                        departementsByRegion={departementsByRegion}
+                        pays={pays}
+                        emptyMessage="Ajoutez au moins une provenance."
+                        onChange={(distribution) => set({ distribution })}
+                    />
+                </fieldset>
 
                 {missing.length > 0 && (
                     <p className="fr-text--sm fr-m-0 approvisionnement-modal__mention">

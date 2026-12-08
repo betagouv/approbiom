@@ -1,4 +1,8 @@
-import type { Provenance } from '@shared/core/domain/value-objects/provenance'
+import {
+    DEPARTEMENT_FRANCAIS,
+    PAYS_ETRANGER,
+    type Provenance,
+} from '@shared/core/domain/value-objects/provenance'
 
 export const EXPLICIT = 'Explicite'
 export const EVEN_SPLIT = 'Répartition égale'
@@ -25,3 +29,11 @@ export type ProvenanceParseResults = {
     confidence: Confidence
     unrecognized: string[]
 }
+
+export const provenanceOf = ({
+    source,
+    provenance,
+}: Pick<ProvenanceRepartition, 'source' | 'provenance'>): Provenance =>
+    source === PAYS_ETRANGER
+        ? { source: PAYS_ETRANGER, libelle: provenance }
+        : { source: DEPARTEMENT_FRANCAIS, code: provenance }

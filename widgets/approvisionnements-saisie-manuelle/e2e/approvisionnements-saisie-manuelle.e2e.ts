@@ -58,7 +58,7 @@ test.describe(
                 ).toBeVisible()
             })
 
-            await test.step('2. Cliquer sur « Ajouter des approvisionnements », puis remplir la ressource, la provenance « 19 – Corrèze » et le tonnage', async () => {
+            await test.step('2. Cliquer sur « Ajouter des approvisionnements », puis remplir la ressource, le tonnage total et la provenance « 19 – Corrèze »', async () => {
                 await widget
                     .getByRole('button', {
                         name: 'Ajouter des approvisionnements',
@@ -68,11 +68,11 @@ test.describe(
                     .getByRole('combobox', { name: /Ressource/ })
                     .selectOption({ label: '1A-PFA · Plaquettes forestières' })
                 await dialog
+                    .getByRole('textbox', { name: /^Tonnage total/ })
+                    .fill('400')
+                await dialog
                     .getByRole('combobox', { name: /Provenance/ })
                     .selectOption({ label: '19 – Corrèze' })
-                await dialog
-                    .getByRole('textbox', { name: /Tonnage/ })
-                    .fill('400')
             })
 
             await test.step("3. Activer l'interrupteur « Hypothèse », cliquer sur « Ajouter un commentaire », puis écrire un commentaire", async () => {
@@ -129,6 +129,101 @@ test.describe(
                     Hypothese: false,
                     Commentaire: COMMENTAIRE,
                 })
+            })
+        })
+
+        test('Un approvisionnement saisi avec plusieurs provenances donne un approvisionnement par provenance, avec sa part du tonnage total.', async ({
+            page,
+            gristDoc,
+            gristPages,
+            widgets,
+            request,
+            baseURL,
+        }) => {
+            const widget = widgets.saisieManuelle
+            const dialog = widget.getByRole('dialog')
+            const provenance = (index: number) =>
+                dialog.getByRole('combobox', { name: /Provenance/ }).nth(index)
+            const repartition = (index: number) =>
+                dialog.getByRole('textbox', { name: /^Répartition/ }).nth(index)
+            const tonnages = async () => {
+                if (!baseURL) throw new Error('baseURL is not set.')
+                const records = await fetchRecords(
+                    { request, baseURL },
+                    gristDoc,
+                    'Approvisionnement'
+                )
+                return records.map(({ fields }) => fields.Total_en_tMv_an_)
+            }
+
+            await page.goto(
+                `/doc/${gristDoc}/p/${gristPages.creerManuellement}`
+            )
+
+            await test.step(`1. Sélectionner le plan "${PLAN}"`, async () => {
+                await widget
+                    .getByRole('combobox', { name: "Plan d'approvisionnement" })
+                    .fill('montclair')
+                await widget.getByRole('option', { name: PLAN }).click()
+                await expect(
+                    widget.getByRole('heading', { name: PLAN })
+                ).toBeVisible()
+            })
+
+            await test.step('2. Cliquer sur « Ajouter des approvisionnements », puis remplir la ressource et le tonnage total « 1000 »', async () => {
+                await widget
+                    .getByRole('button', {
+                        name: 'Ajouter des approvisionnements',
+                    })
+                    .click()
+                await dialog
+                    .getByRole('combobox', { name: /Ressource/ })
+                    .selectOption({ label: '1A-PFA · Plaquettes forestières' })
+                await dialog
+                    .getByRole('textbox', { name: /^Tonnage total/ })
+                    .fill('1000')
+            })
+
+            await test.step("3. Choisir la provenance « 19 – Corrèze » à 70 %, cliquer sur « Ajouter une provenance », vérifier qu'elle est proposée à 30 %, puis choisir « 87 – Haute-Vienne »", async () => {
+                await provenance(0).selectOption({ label: '19 – Corrèze' })
+                await repartition(0).fill('70')
+                await repartition(0).blur()
+                await dialog
+                    .getByRole('button', { name: 'Ajouter une provenance' })
+                    .click()
+                await expect(repartition(1)).toHaveValue('30')
+                await provenance(1).selectOption({ label: '87 – Haute-Vienne' })
+            })
+
+            await test.step('4. Cliquer sur « Créer les 2 approvisionnements »', async () => {
+                await dialog
+                    .getByRole('button', {
+                        name: 'Créer les 2 approvisionnements',
+                    })
+                    .click()
+                await expect(dialog).toBeHidden()
+            })
+
+            await test.step('Résultat attendu : le tableau affiche un approvisionnement par provenance ; dans Grist, ils font 700 et 300 t MV/an.', async () => {
+                await expect(
+                    widget.getByText('2 approvisionnements créés.')
+                ).toBeVisible()
+                await expect(
+                    widget.getByRole('cell', {
+                        name: 'Corrèze (19)',
+                        exact: true,
+                    })
+                ).toBeVisible()
+                await expect(
+                    widget.getByRole('cell', {
+                        name: 'Haute-Vienne (87)',
+                        exact: true,
+                    })
+                ).toBeVisible()
+                // The seed may hold approvisionnements of other plans.
+                await expect
+                    .poll(tonnages)
+                    .toEqual(expect.arrayContaining([700, 300]))
             })
         })
     }

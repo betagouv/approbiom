@@ -59,7 +59,7 @@ export default function Screen({
             listAttachments={listAttachments}
             onChangePlan={() => setPicking(true)}
             onCreate={(fields) => data.create(plan.id, fields)}
-            onUpdate={data.update}
+            onUpdate={data.replace}
             onDelete={data.remove}
             onCreateEntreprise={data.addEntreprise}
             findEntrepriseBySiret={findEntrepriseBySiret}

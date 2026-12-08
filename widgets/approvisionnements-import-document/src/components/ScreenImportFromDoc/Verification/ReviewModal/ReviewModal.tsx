@@ -15,7 +15,7 @@ import type { Pays } from '@shared/core/domain/value-objects/pays'
 import type { ProvenanceRepartition } from '@shared/core/domain/value-objects/extracted-approvisionnement-provenance-repartition'
 import type { Referentiels } from '../../../../referentiels'
 import FournisseurField from '@shared/react/ui/components/FournisseurField'
-import ProvenanceEditor from '../ProvenanceEditor'
+import ProvenanceEditor from '@shared/react/ui/components/ProvenanceEditor'
 import {
     type ExtractedApprovisionnement,
     type ExtractedLine,
@@ -176,17 +176,12 @@ export default function ReviewModal({
                     <legend className="fr-fieldset__legend fr-text--regular fr-text--sm fr-p-0 fr-mb-1v">
                         Répartition par provenance
                     </legend>
-                    <div className="fr-mt-1w fr-mb-2w">
-                        <Alert severity="info" size="sm">
-                            Si le document ne donne pas de provenance, indiquez
-                            le département de l&apos;installation.
-                        </Alert>
-                    </div>
                     <ProvenanceEditor
                         distribution={parsedProvenance.distribution}
                         tonnage={line.read.tonnage}
                         departementsByRegion={departementsByRegion}
                         pays={pays}
+                        emptyMessage="Aucune provenance trouvée. Ajoutez-les à partir de la valeur du document."
                         onChange={(distribution) =>
                             change({
                                 parsedProvenance: {

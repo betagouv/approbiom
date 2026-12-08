@@ -3,6 +3,8 @@ import type { Approvisionnement } from '@shared/core/domain/entities/approvision
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
 import type { EditableFields } from '../approvisionnement-form'
 
+export class OtherProvenancesNotCreatedError extends Error {}
+
 export type PlanDataSources = {
     approvisionnements: readonly Approvisionnement[]
     entreprises: readonly Entreprise[]
@@ -36,28 +38,75 @@ export function usePlanData({
 
         create: async (
             planDApprovisionnement: Approvisionnement['planDApprovisionnement'],
-            fields: EditableFields
+            fields: readonly EditableFields[]
         ) => {
-            const approvisionnement = { planDApprovisionnement, ...fields }
-            const [id] = await createApprovisionnements([approvisionnement])
+            const created = fields.map((field) => ({
+                planDApprovisionnement,
+                ...field,
+            }))
+            const ids = await createApprovisionnements(created)
             setApprovisionnements((previous) => [
                 ...previous,
-                { ...approvisionnement, id },
+                ...created.map((approvisionnement, index) => ({
+                    ...approvisionnement,
+                    id: ids[index],
+                })),
             ])
         },
 
-        update: async (
+        /**
+         * Updates the approvisionnement with the first fields, then creates
+         * one for each of the others. The update comes first, so that saving
+         * again after a failed creation gives no duplicate.
+         */
+        replace: async (
             id: Approvisionnement['id'],
-            changes: Partial<Approvisionnement>
+            [first, ...others]: readonly EditableFields[]
         ) => {
-            await updateApprovisionnement(id, changes)
+            const replaced = approvisionnements.find(
+                (approvisionnement) => approvisionnement.id === id
+            )
+            if (!replaced || !first)
+                throw new Error(`No approvisionnement ${id} to replace.`)
+
+            await updateApprovisionnement(id, first)
             setApprovisionnements((previous) =>
                 previous.map((approvisionnement) =>
                     approvisionnement.id === id
-                        ? { ...approvisionnement, ...changes }
+                        ? { ...approvisionnement, ...first }
                         : approvisionnement
                 )
             )
+            if (others.length === 0) return
+
+            const {
+                planDApprovisionnement,
+                source,
+                additionalDataFromDocument,
+            } = replaced
+            // The other provenances come from the same document, if any.
+            const created = others.map((fields) => ({
+                planDApprovisionnement,
+                source,
+                additionalDataFromDocument,
+                ...fields,
+            }))
+            let ids: Approvisionnement['id'][]
+            try {
+                ids = await createApprovisionnements(created)
+            } catch (cause) {
+                throw new OtherProvenancesNotCreatedError(
+                    'The first provenance was saved, not the others.',
+                    { cause }
+                )
+            }
+            setApprovisionnements((previous) => [
+                ...previous,
+                ...created.map((approvisionnement, index) => ({
+                    ...approvisionnement,
+                    id: ids[index],
+                })),
+            ])
         },
 
         remove: async (id: Approvisionnement['id']) => {
