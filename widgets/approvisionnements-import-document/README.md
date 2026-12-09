@@ -41,6 +41,18 @@ Extraire et transformer les données d'un document (aujourd'hui BCIB/BCIAT) join
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
+#### Widget Importer des approvisionnements depuis un document : affichage
+
+##### Le widget s'affiche sur la page « Créer automatiquement ».
+
+**Prérequis**
+
+- Aller sur la page « Créer automatiquement » du document Approbiom
+
+**Résultat attendu**
+
+- le titre « Importer des approvisionnements depuis un document » apparaît.
+
 #### Widget Importer des approvisionnements depuis un document
 
 **Prérequis**

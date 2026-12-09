@@ -4,13 +4,25 @@ import { deleteDocument, importDocument } from './grist-api.ts'
 const GRIST_DOC_APPROBIOM_TEMPLATE_URL = './e2e/template-approbiom.grist'
 
 const WIDGET_FOLDERS = {
+    accueil: 'accueil',
+    concurrence: 'concurrence',
     importDocument: 'approvisionnements-import-document',
+    rechercherEntreprise: 'rechercher-entreprise',
+    ressource: 'ressource',
     saisieManuelle: 'approvisionnements-saisie-manuelle',
+    suiviUtilisateur: 'suivi-utilisateur',
 } as const
 
 const GRIST_PAGES = {
+    accueil: 89,
+    ressources: 104,
+    concurrence: 109,
+    planDApprovisionnement: 102,
     creerAutomatiquement: 118,
     creerManuellement: 113,
+    verifications: 108,
+    correctionsApprovisionnements: 119,
+    suiviUtilisateur: 121,
 } as const
 
 type WidgetName = keyof typeof WIDGET_FOLDERS
