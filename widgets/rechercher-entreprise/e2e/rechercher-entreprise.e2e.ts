@@ -1,6 +1,6 @@
 import { expect, test } from 'e2e/fixtures'
 
-test.describe('Widget Rechercher une entreprise : affichage', () => {
+test.describe('Widget Rechercher une entreprise', () => {
     test(
         "Le widget s'affiche sur la page « 1. Plan d'approvisionnement ».",
         {

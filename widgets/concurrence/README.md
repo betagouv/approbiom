@@ -9,7 +9,7 @@ Le widget est sur la page « 🥊 Concurrence » du document Approbiom.
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Concurrence : affichage
+#### Widget Concurrence
 
 ##### Le widget s'affiche sur la page « 🥊 Concurrence ».
 

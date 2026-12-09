@@ -1,6 +1,6 @@
 import { expect, test } from 'e2e/fixtures'
 
-test.describe('Widget Concurrence : affichage', () => {
+test.describe('Widget Concurrence', () => {
     test(
         "Le widget s'affiche sur la page « 🥊 Concurrence ».",
         {

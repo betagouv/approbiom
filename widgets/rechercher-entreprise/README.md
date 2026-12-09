@@ -9,7 +9,7 @@ Le widget est sur la page « 1. Plan d'approvisionnement » du document Approbio
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Rechercher une entreprise : affichage
+#### Widget Rechercher une entreprise
 
 ##### Le widget s'affiche sur la page « 1. Plan d'approvisionnement ».
 

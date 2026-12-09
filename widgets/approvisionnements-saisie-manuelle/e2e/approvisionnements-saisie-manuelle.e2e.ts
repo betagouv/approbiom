@@ -6,23 +6,16 @@ const PLAN = 'Réseau de chaleur de Montclair'
 const PAGE = 'Créer manuellement'
 const COMMENTAIRE = 'Provenance déduite du siège du fournisseur, à confirmer.'
 
-test.describe(
-    'Widget Saisir des approvisionnements',
-    {
-        annotation: {
-            type: 'Prérequis',
-            description: `Aller sur la page « ${PAGE} » du document Approbiom`,
+test.describe('Widget Saisir des approvisionnements', () => {
+    test(
+        "L'hypothèse et le commentaire d'un approvisionnement s'enregistrent et se modifient.",
+        {
+            annotation: {
+                type: 'Prérequis',
+                description: `Aller sur la page « ${PAGE} » du document Approbiom`,
+            },
         },
-    },
-    () => {
-        test("L'hypothèse et le commentaire d'un approvisionnement s'enregistrent et se modifient.", async ({
-            page,
-            gristDoc,
-            gristPages,
-            widgets,
-            request,
-            baseURL,
-        }) => {
+        async ({ page, gristDoc, gristPages, widgets, request, baseURL }) => {
             const widget = widgets.saisieManuelle
             const dialog = widget.getByRole('dialog')
             const hypotheseSwitch = dialog.getByRole('checkbox', {
@@ -130,16 +123,18 @@ test.describe(
                     Commentaire: COMMENTAIRE,
                 })
             })
-        })
+        }
+    )
 
-        test('Un approvisionnement saisi avec plusieurs provenances donne un approvisionnement par provenance, avec sa part du tonnage total.', async ({
-            page,
-            gristDoc,
-            gristPages,
-            widgets,
-            request,
-            baseURL,
-        }) => {
+    test(
+        'Un approvisionnement saisi avec plusieurs provenances donne un approvisionnement par provenance, avec sa part du tonnage total.',
+        {
+            annotation: {
+                type: 'Prérequis',
+                description: `Aller sur la page « ${PAGE} » du document Approbiom`,
+            },
+        },
+        async ({ page, gristDoc, gristPages, widgets, request, baseURL }) => {
             const widget = widgets.saisieManuelle
             const dialog = widget.getByRole('dialog')
             const provenance = (index: number) =>
@@ -225,6 +220,30 @@ test.describe(
                     .poll(tonnages)
                     .toEqual(expect.arrayContaining([700, 300]))
             })
-        })
-    }
-)
+        }
+    )
+
+    test(
+        "Le widget s'affiche sur la page « 5. Corrections > Approvisionnements ».",
+        {
+            annotation: {
+                type: 'Prérequis',
+                description:
+                    'Aller sur la page « 5. Corrections > Approvisionnements » du document Approbiom',
+            },
+        },
+        async ({ page, gristDoc, gristPages, widgets }) => {
+            await page.goto(
+                `/doc/${gristDoc}/p/${gristPages.correctionsApprovisionnements}`
+            )
+
+            await test.step('Résultat attendu : le titre « Saisir des approvisionnements » apparaît.', async () => {
+                await expect(
+                    widgets.saisieManuelle.getByRole('heading', {
+                        name: 'Saisir des approvisionnements',
+                    })
+                ).toBeVisible()
+            })
+        }
+    )
+})

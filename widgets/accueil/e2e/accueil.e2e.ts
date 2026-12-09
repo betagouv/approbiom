@@ -1,6 +1,6 @@
 import { expect, test } from 'e2e/fixtures'
 
-test.describe('Widget Accueil : affichage', () => {
+test.describe('Widget Accueil', () => {
     test(
         "Le widget s'affiche sur la page « 🏠 Accueil ».",
         {

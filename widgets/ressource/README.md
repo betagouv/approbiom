@@ -9,7 +9,7 @@ Le widget est sur la page « 🌽 Ressources » du document Approbiom.
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Ressource : affichage
+#### Widget Ressource
 
 ##### Le widget s'affiche sur la page « 🌽 Ressources ».
 

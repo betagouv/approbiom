@@ -1,6 +1,6 @@
 import { expect, test } from 'e2e/fixtures'
 
-test.describe('Widget Ressource : affichage', () => {
+test.describe('Widget Ressource', () => {
     test(
         "Le widget s'affiche sur la page « 🌽 Ressources ».",
         {

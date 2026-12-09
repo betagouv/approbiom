@@ -1,6 +1,6 @@
 import { expect, test } from 'e2e/fixtures'
 
-test.describe('Widget Suivi utilisateur : affichage', () => {
+test.describe('Widget Suivi utilisateur', () => {
     test(
         "Le widget s'affiche sur la page « 🖱️ Suivi utilisateur ».",
         {

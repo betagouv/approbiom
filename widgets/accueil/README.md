@@ -9,7 +9,7 @@ Le widget est sur les pages « 🏠 Accueil » et « 4. Vérifications » du doc
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Accueil : affichage
+#### Widget Accueil
 
 ##### Le widget s'affiche sur la page « 🏠 Accueil ».
 

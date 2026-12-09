@@ -42,7 +42,7 @@ Le widget n'a pas de configuration. Il demande l'« Accès complet au document �
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Suivi utilisateur : affichage
+#### Widget Suivi utilisateur
 
 ##### Le widget s'affiche sur la page « 🖱️ Suivi utilisateur ».
 

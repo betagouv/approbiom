@@ -44,35 +44,13 @@ Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "
 <!-- e2e-journeys:start -->
 <!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
 
-#### Widget Saisir des approvisionnements : affichage
-
-##### Le widget s'affiche sur la page « Créer manuellement ».
-
-**Prérequis**
-
-- Aller sur la page « Créer manuellement » du document Approbiom
-
-**Résultat attendu**
-
-- le titre « Saisir des approvisionnements » apparaît.
-
-##### Le widget s'affiche sur la page « 5. Corrections > Approvisionnements ».
-
-**Prérequis**
-
-- Aller sur la page « 5. Corrections > Approvisionnements » du document Approbiom
-
-**Résultat attendu**
-
-- le titre « Saisir des approvisionnements » apparaît.
-
 #### Widget Saisir des approvisionnements
 
+##### L'hypothèse et le commentaire d'un approvisionnement s'enregistrent et se modifient.
+
 **Prérequis**
 
 - Aller sur la page « Créer manuellement » du document Approbiom
-
-##### L'hypothèse et le commentaire d'un approvisionnement s'enregistrent et se modifient.
 
 **Actions**
 
@@ -89,6 +67,10 @@ Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "
 
 ##### Un approvisionnement saisi avec plusieurs provenances donne un approvisionnement par provenance, avec sa part du tonnage total.
 
+**Prérequis**
+
+- Aller sur la page « Créer manuellement » du document Approbiom
+
 **Actions**
 
 1. Sélectionner le plan "Réseau de chaleur de Montclair"
@@ -99,5 +81,15 @@ Les tests E2E sont à faire avec un utilisateur de Grist qui possède le rôle "
 **Résultat attendu**
 
 - le tableau affiche un approvisionnement par provenance ; dans Grist, ils font 700 et 300 t MV/an.
+
+##### Le widget s'affiche sur la page « 5. Corrections > Approvisionnements ».
+
+**Prérequis**
+
+- Aller sur la page « 5. Corrections > Approvisionnements » du document Approbiom
+
+**Résultat attendu**
+
+- le titre « Saisir des approvisionnements » apparaît.
 
 <!-- e2e-journeys:end -->
