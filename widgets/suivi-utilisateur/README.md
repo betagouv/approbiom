@@ -38,3 +38,20 @@ Le widget n'a pas de configuration. Il demande l'« Accès complet au document �
 - **1.9** Cocher « Utilisateur Approbiom » pour ce compte, puis recharger le widget → son plan est compté, et le nombre de comptes cochés augmente de 1, ce qui change la part des utilisateurs
 - **1.10** Avec un lecteur d'écran → le graphique n'est pas lu, mais un tableau « Utilisateurs ayant créé un plan, par semaine » donne chaque semaine et son nombre d'utilisateurs
 - **1.11** Décocher « Utilisateur Approbiom » pour tous les comptes, puis recharger le widget → « Aucun utilisateur » et « Aucun compte n'est coché… » dans l'indicateur de la part, 0 cette semaine sans autre note, « Aucun utilisateur n'a encore créé de plan. » à la place du graphique, et le tableau « aucun utilisateur n'a créé de plan depuis le début du suivi »
+
+<!-- e2e-journeys:start -->
+<!-- Generated from the *.e2e.ts files by `pnpm run test:e2e:docs`: do not edit by hand. -->
+
+#### Widget Suivi utilisateur
+
+##### Le widget s'affiche sur la page « 🖱️ Suivi utilisateur ».
+
+**Prérequis**
+
+- Aller sur la page « 🖱️ Suivi utilisateur » du document Approbiom
+
+**Résultat attendu**
+
+- le titre « Suivi des interactions utilisateur » apparaît.
+
+<!-- e2e-journeys:end -->
