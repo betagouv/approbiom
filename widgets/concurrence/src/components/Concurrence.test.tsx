@@ -113,7 +113,8 @@ const ressourceCells = () => {
         .closest('tr')
     if (row === null) throw new Error('No ressource row')
 
-    const [provenances, fournisseurs, tonnage] = within(row)
+    // The first cell holds the plan's selection, empty on a ressource row.
+    const [, provenances, fournisseurs, tonnage] = within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
 
@@ -150,7 +151,7 @@ describe('Concurrence', () => {
         fireEvent.click(screen.getByRole('button', { name: /Fournisseur/ }))
 
         expect(
-            screen
+            within(screen.getByRole('group', { name: 'Fournisseur' }))
                 .getAllByRole<HTMLInputElement>('checkbox')
                 .map((checkbox) => checkbox.labels?.[0]?.textContent)
         ).toEqual(['Forst GmbH', 'Scierie Picard'])
@@ -410,5 +411,60 @@ describe('Concurrence', () => {
         expect(isChecked('87')).toBe(false)
         expect(isChecked('Scierie Picard')).toBe(false)
         expect(ressourceCells().tonnage).toContain('200')
+    })
+})
+
+describe('Concurrence selection', () => {
+    const enService: ConcurrenceRow = {
+        ...saintJunien,
+        plan: planLike({
+            id: 2,
+            installationNom: 'Chaufferie du Plateau',
+            statut: 'en service',
+        }),
+    }
+
+    const planCheckbox = (installationNom: string) =>
+        screen.queryByRole<HTMLInputElement>('checkbox', {
+            name: `Sélectionner le plan ${installationNom} (création)`,
+        })
+
+    it('selects a plan from the table', () => {
+        renderConcurrence()
+
+        fireEvent.click(planCheckbox('RC Saint Junien')!)
+
+        expect(planCheckbox('RC Saint Junien')?.checked).toBe(true)
+        expect(screen.getByText('1 plan sélectionné')).toBeDefined()
+    })
+
+    it('unselects for good a plan the filters hide', () => {
+        renderConcurrence([saintJunien, enService])
+        fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
+        check('en service')
+        fireEvent.click(planCheckbox('Chaufferie du Plateau')!)
+
+        check('en service')
+
+        expect(planCheckbox('Chaufferie du Plateau')).toBeNull()
+        expect(screen.queryByText(/sélectionnés?$/)).toBeNull()
+
+        check('en service')
+
+        expect(planCheckbox('Chaufferie du Plateau')?.checked).toBe(false)
+    })
+
+    it('keeps the plans still shown selected when the filters change', () => {
+        renderConcurrence([saintJunien, enService])
+        fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
+        check('en service')
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
+        )
+
+        check('en service')
+
+        expect(planCheckbox('RC Saint Junien')?.checked).toBe(true)
+        expect(screen.getByText('1 plan sélectionné')).toBeDefined()
     })
 })

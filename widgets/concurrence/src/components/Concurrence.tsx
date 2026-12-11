@@ -28,6 +28,7 @@ import {
     type GetIsApprovisionnementRetenu,
 } from '../build-plans-concurrents'
 import ConcurrenceTable from './ConcurrenceTable'
+import { keepShownPlans, type PlanId } from '../selection-plans'
 import type { PlanDApprovisionnement } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import { PLAN_STATUT_PROJECT } from '@shared/core/domain/value-objects/plan-statut'
 
@@ -168,6 +169,19 @@ export default function Concurrence({
         [filteredRows, getIsApprovisionnementRetenu, denominationBySiret]
     )
 
+    const [selectedPlanIds, setSelectedPlanIds] = useState<readonly PlanId[]>(
+        []
+    )
+
+    // A plan the filters hide leaves the selection for good: it comes back
+    // unselected. Adjusted while rendering, as React's docs advise over an
+    // effect, so no frame shows the stale selection.
+    const shownPlanIds = plansConcurrents.map(({ plan }) => plan.id)
+    const keptPlanIds = keepShownPlans(selectedPlanIds, shownPlanIds)
+    if (keptPlanIds.length !== selectedPlanIds.length) {
+        setSelectedPlanIds(keptPlanIds)
+    }
+
     const communes = useMemo(
         () =>
             plansConcurrents
@@ -234,7 +248,11 @@ export default function Concurrence({
             </div>
             <div className="concurrence__results">
                 <div className="concurrence__table">
-                    <ConcurrenceTable plansConcurrents={plansConcurrents} />
+                    <ConcurrenceTable
+                        plansConcurrents={plansConcurrents}
+                        selectedPlanIds={keptPlanIds}
+                        onSelectionChange={setSelectedPlanIds}
+                    />
                 </div>
 
                 <div className="concurrence__map">

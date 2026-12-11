@@ -1,4 +1,9 @@
 .concurrence-table__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
     margin-bottom: 1rem;
 }
 
@@ -100,6 +105,14 @@
     margin: 0;
 }
 
+/* Pushed to the row's end. */
+.concurrence-table__plan-tonnage {
+    margin-left: auto;
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
 .concurrence-table__departement {
     display: inline-flex;
     align-items: center;
@@ -153,4 +166,54 @@
 .concurrence-table__scroller:focus-visible {
     outline: 2px solid var(--border-active-blue-france);
     outline-offset: -2px;
+}
+
+.concurrence-table__selection {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.concurrence-table__selection-count {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+}
+
+/* Same blue as the shared DataTable's selected rows. Last, to outrank the
+   grey of the plan and ressource rows at equal specificity. */
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--selected
+    > tr
+    > :is(th, td) {
+    background-color: var(--background-contrast-blue-france);
+}
+
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--selected
+    > tr.concurrence-table__plan
+    > th:hover {
+    background-color: var(--background-contrast-blue-france-hover);
+}
+
+/* The corner cell sticks both ways: above the other headers, which slide
+   under it when the table scrolls sideways. */
+.concurrence-table .fr-table__content thead th.fr-cell--fixed {
+    z-index: 3;
+}
+
+/* Without DSFR's script, `--row-height` is never measured: its selected-row
+   outline would only draw a 2px strip. The blue background marks the row. */
+.concurrence-table .fr-table__content tbody tr[aria-selected='true']::after {
+    content: none;
+}
+
+/* DSFR hides these labels by shrinking them to no width. With
+   `fr-table--multiline` they then wrap after every word, and each hidden word
+   added a line to the row's height. */
+.concurrence-table .fr-table__content .fr-cell--fixed .fr-label {
+    white-space: nowrap;
 }
