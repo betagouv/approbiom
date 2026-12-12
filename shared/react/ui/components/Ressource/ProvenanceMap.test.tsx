@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReferentielGeoPort } from '@shared/core/application/ports/referentiel-geo'
 import { toProvenance } from '@shared/core/domain/value-objects/provenance'
@@ -176,6 +176,53 @@ describe('ProvenanceMap', () => {
 
         expect(getCommuneCenterPosition).toHaveBeenCalledWith('33063')
         expect(markers(container)).toHaveLength(1)
+    })
+
+    it('gives each commune pin what getCommuneMarker says of it', () => {
+        const {
+            getCommuneCenterPosition,
+            getDepartementContour,
+            getCountryContour,
+        } = contours()
+
+        render(
+            <ProvenanceMap
+                approvisionnements={drawnFrom('33')}
+                communes={['33063', '33281']}
+                getCommuneCenterPosition={getCommuneCenterPosition}
+                getDepartementContour={getDepartementContour}
+                getCountryContour={getCountryContour}
+                getCommuneMarker={(codeCommune) => ({
+                    alt: `Commune ${codeCommune}`,
+                })}
+            />
+        )
+
+        expect(screen.getByAltText('Commune 33063')).toBeDefined()
+        expect(screen.getByAltText('Commune 33281')).toBeDefined()
+    })
+
+    it('leaves a plain commune pin as it is when hovered', () => {
+        const {
+            getCommuneCenterPosition,
+            getDepartementContour,
+            getCountryContour,
+        } = contours()
+
+        const { container } = render(
+            <ProvenanceMap
+                approvisionnements={drawnFrom('33')}
+                communes={['33063']}
+                getCommuneCenterPosition={getCommuneCenterPosition}
+                getDepartementContour={getDepartementContour}
+                getCountryContour={getCountryContour}
+            />
+        )
+        const [pin] = markers(container)
+
+        fireEvent.mouseOver(pin)
+
+        expect(pin.style.width).toBe('25px')
     })
 
     it('reads a commune once, however many rows name it', () => {

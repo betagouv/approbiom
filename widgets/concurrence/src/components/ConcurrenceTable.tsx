@@ -2,6 +2,8 @@
 // A complex table (merged cells): every cell names its headers through
 // `headers`/`id`, and a summary describes how it reads.
 import '@gouvfr/dsfr/dist/component/table/table.main.min.css'
+import '@gouvfr/dsfr/dist/component/checkbox/checkbox.main.min.css'
+import '@gouvfr/dsfr/dist/component/button/button.main.min.css'
 import '@gouvfr/dsfr/dist/utility/icons/icons-arrows/icons-arrows.main.min.css'
 import '@gouvfr/dsfr/dist/utility/icons/icons-map/icons-map.main.min.css'
 import './ConcurrenceTable.css'
@@ -11,6 +13,7 @@ import { getRessourceIcon } from '@shared/react/ui/ressource-icon'
 import { formatNumber } from '@shared/react/format'
 import {
     type CSSProperties,
+    useEffect,
     useId,
     useLayoutEffect,
     useRef,
@@ -20,15 +23,21 @@ import type {
     PlanConcurrent,
     RessourceConcurrente,
 } from '../build-plans-concurrents'
+import { type PlanId, toggleAllPlans, togglePlan } from '../selection-plans'
+import { getPlanLabel, INSTALLATION_SANS_NOM } from '../plan-label'
 
 type Props = {
     plansConcurrents: readonly PlanConcurrent[]
+    selectedPlanIds: readonly PlanId[]
+    onSelectionChange: (selection: PlanId[]) => void
+    /** A plan ticked on its own, not by « Tout sélectionner ». */
+    onPlanChecked?: (planId: PlanId) => void
+    /** Unfolds these plans and scrolls to the first, each time a new object comes. */
+    reveal?: Readonly<{ planIds: readonly PlanId[] }>
 }
 
-const COLUMN_COUNT = 4
-
-/** Names the toggle of a plan whose installation Grist gives no name for. */
-const INSTALLATION_SANS_NOM = 'Installation sans nom'
+/** Every column but the selection: the plan header spans them. */
+const PLAN_HEADER_COLSPAN = 4
 
 function Labels({ labels }: { labels: readonly string[] }) {
     return (
@@ -85,12 +94,20 @@ function RessourceName({ ressource }: { ressource: RessourceConcurrente }) {
     )
 }
 
-export default function ConcurrenceTable({ plansConcurrents }: Props) {
+export default function ConcurrenceTable({
+    plansConcurrents,
+    selectedPlanIds,
+    onSelectionChange,
+    onPlanChecked,
+    reveal,
+}: Props) {
     const id = useId()
     const titleId = `${id}-title`
     const countId = `${id}-count`
     const summaryId = `${id}-summary`
+    const selectAllId = `${id}-select-all`
     const columnIds = {
+        selection: `${id}-col-selection`,
         ressource: `${id}-col-ressource`,
         provenances: `${id}-col-provenances`,
         fournisseurs: `${id}-col-fournisseurs`,
@@ -101,13 +118,35 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
         new Set()
     )
 
-    function togglePlan(planId: number) {
+    function toggleFolded(planId: number) {
         setCollapsedPlans((current) => {
             const next = new Set(current)
             if (!next.delete(planId)) next.add(planId)
             return next
         })
     }
+
+    // Unfolded while rendering, so the scroll below finds the plans open.
+    const [revealed, setRevealed] = useState(reveal)
+    if (reveal !== revealed) {
+        setRevealed(reveal)
+        if (reveal !== undefined) {
+            setCollapsedPlans((current) => {
+                const next = new Set(current)
+                reveal.planIds.forEach((planId) => next.delete(planId))
+                return next
+            })
+        }
+    }
+
+    useEffect(() => {
+        const [first] = reveal?.planIds ?? []
+        if (first === undefined) return
+
+        document
+            .getElementById(`${id}-plan-${first}`)
+            ?.scrollIntoView({ block: 'start' })
+    }, [id, reveal])
 
     // WCAG 2.4.11: the stuck header wraps when the column narrows, so the room
     // a focused toggle keeps below it follows its actual height.
@@ -124,7 +163,15 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
         return () => observer.disconnect()
     }, [])
 
+    // Takes the focus back from « Tout désélectionner », which unmounts.
+    const selectAllRef = useRef<HTMLInputElement | null>(null)
+
     const count = plansConcurrents.length
+    const shownPlanIds = plansConcurrents.map(({ plan }) => plan.id)
+    const selectedCount = shownPlanIds.filter((planId) =>
+        selectedPlanIds.includes(planId)
+    ).length
+    const allSelected = count > 0 && selectedCount === count
 
     return (
         <div
@@ -140,18 +187,45 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
             {/* Outside `fr-table__wrapper`, the scrolling box, so the title does
                 not scroll away with the rows. */}
             <div className="concurrence-table__header">
-                <h2 id={titleId} className="concurrence-table__title">
-                    Plans d&apos;approvisionnement concernés
-                </h2>
-                <p className="concurrence-table__subtitle">
-                    <span id={countId} aria-live="polite">
-                        {count === 0
-                            ? 'Aucun plan ne correspond à votre recherche'
-                            : count === 1
-                              ? '1 plan correspond à votre recherche'
-                              : `${count} plans correspondent à votre recherche`}
-                    </span>
-                </p>
+                <div>
+                    <h2 id={titleId} className="concurrence-table__title">
+                        Plans d&apos;approvisionnement concernés
+                    </h2>
+                    <p className="concurrence-table__subtitle">
+                        <span id={countId} aria-live="polite">
+                            {count === 0
+                                ? 'Aucun plan ne correspond à votre recherche'
+                                : count === 1
+                                  ? '1 plan correspond à votre recherche'
+                                  : `${count} plans correspondent à votre recherche`}
+                        </span>
+                    </p>
+                </div>
+                <div className="concurrence-table__selection">
+                    {/* Always rendered: a live region added with its text is not announced. */}
+                    <p
+                        className="concurrence-table__selection-count"
+                        aria-live="polite"
+                    >
+                        {selectedCount === 0
+                            ? ''
+                            : selectedCount === 1
+                              ? '1 plan sélectionné'
+                              : `${selectedCount} plans sélectionnés`}
+                    </p>
+                    {selectedCount > 0 && (
+                        <button
+                            type="button"
+                            className="fr-btn fr-btn--tertiary fr-btn--sm"
+                            onClick={() => {
+                                onSelectionChange([])
+                                selectAllRef.current?.focus()
+                            }}
+                        >
+                            Tout désélectionner
+                        </button>
+                    )}
+                </div>
             </div>
             <p id={summaryId} className="fr-sr-only">
                 Le tableau regroupe les ressources par plan
@@ -165,7 +239,8 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                 tonnage retenu sur le tonnage total, en tonne de matière brute ;
                 celui d&apos;un plan est la somme des ressources affichées. Le
                 nom de l&apos;installation de chaque plan est un bouton qui
-                replie ou déplie ses ressources.
+                replie ou déplie ses ressources. La case à cocher devant chaque
+                plan le sélectionne.
             </p>
             <div className="fr-table__wrapper">
                 {/* Focusable so keyboard users can scroll the rows between two
@@ -183,6 +258,41 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                         >
                             <thead ref={theadRef}>
                                 <tr>
+                                    <th
+                                        id={columnIds.selection}
+                                        className="fr-cell--fixed"
+                                    >
+                                        <div className="fr-checkbox-group fr-checkbox-group--sm">
+                                            <input
+                                                type="checkbox"
+                                                id={selectAllId}
+                                                checked={allSelected}
+                                                disabled={count === 0}
+                                                // `indeterminate` has no HTML attribute.
+                                                ref={(input) => {
+                                                    selectAllRef.current = input
+                                                    if (input)
+                                                        input.indeterminate =
+                                                            selectedCount > 0 &&
+                                                            !allSelected
+                                                }}
+                                                onChange={() =>
+                                                    onSelectionChange(
+                                                        toggleAllPlans(
+                                                            selectedPlanIds,
+                                                            shownPlanIds
+                                                        )
+                                                    )
+                                                }
+                                            />
+                                            <label
+                                                className="fr-label"
+                                                htmlFor={selectAllId}
+                                            >
+                                                Tout sélectionner
+                                            </label>
+                                        </div>
+                                    </th>
                                     <th id={columnIds.ressource}>Ressource</th>
                                     <th id={columnIds.provenances}>
                                         Provenances
@@ -204,18 +314,64 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                 const rowId = (index: number) =>
                                     `${planHeaderId}-row-${index}`
                                 const isCollapsed = collapsedPlans.has(plan.id)
+                                const isSelected = selectedPlanIds.includes(
+                                    plan.id
+                                )
+                                const checkboxId = `${planHeaderId}-select`
                                 const controlledRows = ressources
                                     .map((_, index) => rowId(index))
                                     .join(' ')
 
                                 return (
-                                    <tbody key={plan.id}>
-                                        <tr className="concurrence-table__plan">
+                                    <tbody
+                                        key={plan.id}
+                                        className={
+                                            isSelected
+                                                ? 'concurrence-table__plan-group--selected'
+                                                : undefined
+                                        }
+                                    >
+                                        <tr
+                                            className="concurrence-table__plan"
+                                            // DSFR marks a selected row with this attribute.
+                                            aria-selected={isSelected}
+                                        >
+                                            <td
+                                                className="fr-cell--fixed"
+                                                headers={`${columnIds.selection} ${planHeaderId}`}
+                                            >
+                                                <div className="fr-checkbox-group fr-checkbox-group--sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        id={checkboxId}
+                                                        checked={isSelected}
+                                                        onChange={() => {
+                                                            onSelectionChange(
+                                                                togglePlan(
+                                                                    selectedPlanIds,
+                                                                    plan.id
+                                                                )
+                                                            )
+                                                            if (!isSelected)
+                                                                onPlanChecked?.(
+                                                                    plan.id
+                                                                )
+                                                        }}
+                                                    />
+                                                    <label
+                                                        className="fr-label"
+                                                        htmlFor={checkboxId}
+                                                    >
+                                                        Sélectionner le plan{' '}
+                                                        {getPlanLabel(plan)}
+                                                    </label>
+                                                </div>
+                                            </td>
                                             {/* DSFR: the toggle's click area
                                                 spreads over the whole cell. */}
                                             <th
                                                 id={planHeaderId}
-                                                colSpan={COLUMN_COUNT - 1}
+                                                colSpan={PLAN_HEADER_COLSPAN}
                                                 className="fr-enlarge-button"
                                             >
                                                 <div className="concurrence-table__plan-header">
@@ -230,7 +386,9 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                             undefined
                                                         }
                                                         onClick={() =>
-                                                            togglePlan(plan.id)
+                                                            toggleFolded(
+                                                                plan.id
+                                                            )
                                                         }
                                                     >
                                                         <span
@@ -289,22 +447,23 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                             }
                                                         </span>
                                                     )}
+                                                    {/* In the header, so the toggle's click
+                                                        area spans the whole row. */}
+                                                    <span className="concurrence-table__plan-tonnage">
+                                                        <span className="fr-sr-only">
+                                                            Tonnage :{' '}
+                                                        </span>
+                                                        <Tonnages
+                                                            tonnageRetenu={
+                                                                planConcurrent.tonnageRetenu
+                                                            }
+                                                            tonnageTotal={
+                                                                planConcurrent.tonnageTotal
+                                                            }
+                                                        />
+                                                    </span>
                                                 </div>
                                             </th>
-                                            {/* Its own cell, not in the plan header
-                                                read out for every ressource cell. */}
-                                            <td
-                                                headers={`${columnIds.tonnage} ${planHeaderId}`}
-                                            >
-                                                <Tonnages
-                                                    tonnageRetenu={
-                                                        planConcurrent.tonnageRetenu
-                                                    }
-                                                    tonnageTotal={
-                                                        planConcurrent.tonnageTotal
-                                                    }
-                                                />
-                                            </td>
                                         </tr>
                                         {ressources.map((ressource, index) => {
                                             const ressourceHeaderId = `${planHeaderId}-ressource-${index}`
@@ -319,7 +478,15 @@ export default function ConcurrenceTable({ plansConcurrents }: Props) {
                                                     id={rowId(index)}
                                                     hidden={isCollapsed}
                                                     className="concurrence-table__row"
+                                                    aria-selected={isSelected}
                                                 >
+                                                    {/* The plan's checkbox selects its ressources too. */}
+                                                    <td
+                                                        className="fr-cell--fixed"
+                                                        headers={cellHeaders(
+                                                            columnIds.selection
+                                                        )}
+                                                    />
                                                     <th
                                                         id={ressourceHeaderId}
                                                         headers={`${columnIds.ressource} ${planHeaderId}`}

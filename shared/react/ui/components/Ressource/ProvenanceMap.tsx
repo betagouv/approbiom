@@ -11,7 +11,7 @@ import {
     type Provenance,
 } from '@shared/core/domain/value-objects/provenance'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
-import type { MapProps } from '../Map/Map'
+import type { MapMarker, MapProps } from '../Map/Map'
 
 export type ProvenanceMapProps = {
     approvisionnements: readonly Pick<
@@ -22,6 +22,22 @@ export type ProvenanceMapProps = {
     getCommuneCenterPosition: ReferentielGeoPort['getCommuneCenterPosition']
     getDepartementContour: ReferentielGeoPort['getDepartementContour']
     getCountryContour: ReferentielGeoPort['getCountryContour']
+    /** All but the position of each commune's pin; plain pins without it. */
+    getCommuneMarker?: (
+        codeCommune: Commune['codeInsee']
+    ) => Omit<MapMarker, 'position'>
+    /** Pans to the commune, keeping the zoom, each time a new object comes. */
+    centerOn?: Readonly<{ codeCommune: Commune['codeInsee'] }>
+}
+
+function toLatLng({
+    latitude,
+    longitude,
+}: {
+    latitude: number
+    longitude: number
+}): LatLngTuple {
+    return [latitude, longitude]
 }
 
 const MINIMUM_FILL_OPACITY = 0.15
@@ -54,7 +70,39 @@ export default function ProvenanceMap({
     getCommuneCenterPosition,
     getDepartementContour,
     getCountryContour,
+    getCommuneMarker,
+    centerOn,
 }: ProvenanceMapProps) {
+    // Unknown codes are skipped rather than thrown on.
+    const placedCommunes = useMemo(
+        () =>
+            [...new Set(communes)].flatMap((codeCommune) => {
+                const position = getCommuneCenterPosition(codeCommune)
+
+                return position === undefined
+                    ? []
+                    : [{ codeCommune, position: toLatLng(position) }]
+            }),
+        [communes, getCommuneCenterPosition]
+    )
+
+    // Kept out of `view`: a pin's selection must not reframe the map.
+    const markers = useMemo(
+        () =>
+            placedCommunes.map(({ codeCommune, position }): MapMarker => ({
+                ...getCommuneMarker?.(codeCommune),
+                position,
+            })),
+        [placedCommunes, getCommuneMarker]
+    )
+
+    const panTo = useMemo(() => {
+        if (centerOn === undefined) return undefined
+
+        const position = getCommuneCenterPosition(centerOn.codeCommune)
+        return position === undefined ? undefined : toLatLng(position)
+    }, [centerOn, getCommuneCenterPosition])
+
     const view = useMemo(() => {
         const toRings = (
             contour: { latitude: number; longitude: number }[][]
@@ -108,16 +156,7 @@ export default function ProvenanceMap({
             MapProps['polygons']
         >
 
-        // Unknown codes are skipped rather than thrown on.
-        const markers = [...new Set(communes)].flatMap(
-            (codeCommune): LatLngTuple[] => {
-                const position = getCommuneCenterPosition(codeCommune)
-
-                return position === undefined
-                    ? []
-                    : [[position.latitude, position.longitude]]
-            }
-        )
+        const positions = placedCommunes.map(({ position }) => position)
 
         const framed = polygons.flatMap(({ latlngs }) =>
             latlngs.reduce((widest, ring) =>
@@ -125,24 +164,22 @@ export default function ProvenanceMap({
             )
         )
 
-        if (polygons.length === 0 && markers.length === 0) return null
+        if (polygons.length === 0 && positions.length === 0) return null
 
-        if (framed.length === 0 && markers.length === 1) {
-            return { polygons, markers, center: markers[0], bounds: undefined }
+        if (framed.length === 0 && positions.length === 1) {
+            return { polygons, center: positions[0], bounds: undefined }
         }
 
-        const bounds = latLngBounds([...framed, ...markers])
+        const bounds = latLngBounds([...framed, ...positions])
 
         return {
             polygons,
-            markers,
             center: bounds.getCenter(),
             bounds,
         }
     }, [
         approvisionnements,
-        communes,
-        getCommuneCenterPosition,
+        placedCommunes,
         getDepartementContour,
         getCountryContour,
     ])
@@ -161,7 +198,8 @@ export default function ProvenanceMap({
                 center={view.center}
                 bounds={view.bounds}
                 polygons={view.polygons}
-                markers={view.markers}
+                markers={markers}
+                panTo={panTo}
             />
         </div>
     )
