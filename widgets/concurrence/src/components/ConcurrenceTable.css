@@ -36,9 +36,11 @@
     line-height: 1.75rem;
 }
 
-/* WCAG 2.4.11: the stuck header must not cover the focused toggle. The
-   height is measured by the component; 4.5rem until then. */
-.concurrence-table .concurrence-table__toggle {
+/* WCAG 2.4.11: the stuck header must not cover the focused toggle, nor the
+   plan a pin scrolls to. The height is measured by the component; 4.5rem
+   until then. */
+.concurrence-table .concurrence-table__toggle,
+.concurrence-table .fr-table__content tbody tr.concurrence-table__plan > th {
     scroll-margin-top: calc(
         var(--concurrence-table-header-height, 4.5rem) + 0.5rem
     );
@@ -161,6 +163,12 @@
    its clipping and stretched the whole page to the table's full height. */
 .concurrence-table__scroller {
     position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .concurrence-table__scroller {
+        scroll-behavior: smooth;
+    }
 }
 
 .concurrence-table__scroller:focus-visible {

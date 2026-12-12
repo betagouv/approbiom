@@ -16,6 +16,7 @@ export default function App(ports: ConcurrencePorts) {
                         getCommuneCenterPosition={
                             ports.referentielGeo.getCommuneCenterPosition
                         }
+                        getCommuneNom={ports.referentielGeo.getCommuneNom}
                         getDepartementContour={
                             ports.referentielGeo.getDepartementContour
                         }

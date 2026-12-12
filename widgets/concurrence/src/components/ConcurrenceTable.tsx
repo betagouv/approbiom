@@ -13,6 +13,7 @@ import { getRessourceIcon } from '@shared/react/ui/ressource-icon'
 import { formatNumber } from '@shared/react/format'
 import {
     type CSSProperties,
+    useEffect,
     useId,
     useLayoutEffect,
     useRef,
@@ -23,18 +24,20 @@ import type {
     RessourceConcurrente,
 } from '../build-plans-concurrents'
 import { type PlanId, toggleAllPlans, togglePlan } from '../selection-plans'
+import { getPlanLabel, INSTALLATION_SANS_NOM } from '../plan-label'
 
 type Props = {
     plansConcurrents: readonly PlanConcurrent[]
     selectedPlanIds: readonly PlanId[]
     onSelectionChange: (selection: PlanId[]) => void
+    /** A plan ticked on its own, not by « Tout sélectionner ». */
+    onPlanChecked?: (planId: PlanId) => void
+    /** Unfolds these plans and scrolls to the first, each time a new object comes. */
+    reveal?: Readonly<{ planIds: readonly PlanId[] }>
 }
 
 /** Every column but the selection: the plan header spans them. */
 const PLAN_HEADER_COLSPAN = 4
-
-/** Names the toggle of a plan whose installation Grist gives no name for. */
-const INSTALLATION_SANS_NOM = 'Installation sans nom'
 
 function Labels({ labels }: { labels: readonly string[] }) {
     return (
@@ -95,6 +98,8 @@ export default function ConcurrenceTable({
     plansConcurrents,
     selectedPlanIds,
     onSelectionChange,
+    onPlanChecked,
+    reveal,
 }: Props) {
     const id = useId()
     const titleId = `${id}-title`
@@ -120,6 +125,28 @@ export default function ConcurrenceTable({
             return next
         })
     }
+
+    // Unfolded while rendering, so the scroll below finds the plans open.
+    const [revealed, setRevealed] = useState(reveal)
+    if (reveal !== revealed) {
+        setRevealed(reveal)
+        if (reveal !== undefined) {
+            setCollapsedPlans((current) => {
+                const next = new Set(current)
+                reveal.planIds.forEach((planId) => next.delete(planId))
+                return next
+            })
+        }
+    }
+
+    useEffect(() => {
+        const [first] = reveal?.planIds ?? []
+        if (first === undefined) return
+
+        document
+            .getElementById(`${id}-plan-${first}`)
+            ?.scrollIntoView({ block: 'start' })
+    }, [id, reveal])
 
     // WCAG 2.4.11: the stuck header wraps when the column narrows, so the room
     // a focused toggle keeps below it follows its actual height.
@@ -318,25 +345,25 @@ export default function ConcurrenceTable({
                                                         type="checkbox"
                                                         id={checkboxId}
                                                         checked={isSelected}
-                                                        onChange={() =>
+                                                        onChange={() => {
                                                             onSelectionChange(
                                                                 togglePlan(
                                                                     selectedPlanIds,
                                                                     plan.id
                                                                 )
                                                             )
-                                                        }
+                                                            if (!isSelected)
+                                                                onPlanChecked?.(
+                                                                    plan.id
+                                                                )
+                                                        }}
                                                     />
                                                     <label
                                                         className="fr-label"
                                                         htmlFor={checkboxId}
                                                     >
                                                         Sélectionner le plan{' '}
-                                                        {plan.installationNom ||
-                                                            INSTALLATION_SANS_NOM}
-                                                        {plan.typeDePlan !==
-                                                            '' &&
-                                                            ` (${plan.typeDePlan})`}
+                                                        {getPlanLabel(plan)}
                                                     </label>
                                                 </div>
                                             </td>

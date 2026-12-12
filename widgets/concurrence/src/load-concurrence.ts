@@ -29,6 +29,7 @@ export type ConcurrencePorts = {
         ReferentielGeoPort,
         | 'listDepartementsByRegion'
         | 'getCommuneCenterPosition'
+        | 'getCommuneNom'
         | 'getDepartementContour'
         | 'getCountryContour'
     >

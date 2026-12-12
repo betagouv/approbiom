@@ -5,7 +5,8 @@ import {
     screen,
     within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import L from 'leaflet'
 import type { DepartementsByRegion } from '@shared/core/application/ports/referentiel-geo'
 import type { Approvisionnement } from '@shared/core/domain/entities/approvisionnement'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
@@ -83,6 +84,9 @@ const getCommuneCenterPosition = () => ({
     longitude: 0.9,
 })
 
+const getCommuneNom = (codeCommune: string) =>
+    ({ '87154': 'Saint-Junien', '87085': 'Limoges' })[codeCommune]
+
 /** A square around Saint-Junien. */
 const getContour = () => [
     [
@@ -100,6 +104,7 @@ function renderConcurrence(rows: readonly ConcurrenceRow[] = [saintJunien]) {
             departementsByRegion={[nouvelleAquitaine]}
             fournisseurs={[scieriePicard, forstGmbh]}
             getCommuneCenterPosition={getCommuneCenterPosition}
+            getCommuneNom={getCommuneNom}
             getDepartementContour={getContour}
             getCountryContour={getContour}
         />
@@ -466,5 +471,205 @@ describe('Concurrence selection', () => {
 
         expect(planCheckbox('RC Saint Junien')?.checked).toBe(true)
         expect(screen.getByText('1 plan sélectionné')).toBeDefined()
+    })
+})
+
+describe('Concurrence map selection', () => {
+    const limoges: ConcurrenceRow = {
+        ...saintJunien,
+        plan: planLike({
+            id: 3,
+            installationNom: 'RCU Limoges',
+            installationCommune: '87085',
+        }),
+    }
+
+    /** The same commune as RC Saint Junien. */
+    const voisin: ConcurrenceRow = {
+        ...saintJunien,
+        plan: planLike({ id: 4, installationNom: 'Ferme des Aulnes' }),
+    }
+
+    const planCheckbox = (name: string) =>
+        screen.getByRole<HTMLInputElement>('checkbox', {
+            name: `Sélectionner le plan ${name}`,
+        })
+
+    const pin = (name: string | RegExp) => screen.getByRole('button', { name })
+
+    const labelLines = () =>
+        [...document.querySelectorAll('.map__label p')].map(
+            (line) => line.textContent
+        )
+
+    // jsdom has no scrollIntoView.
+    const scrollIntoView = vi.fn()
+
+    beforeEach(() => {
+        scrollIntoView.mockClear()
+        Element.prototype.scrollIntoView = scrollIntoView
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        delete (Element.prototype as Partial<Element>).scrollIntoView
+    })
+
+    // The table, and so each pin, lists plans in alphabetical order.
+
+    it('names each pin by its commune and its plans', () => {
+        renderConcurrence([saintJunien, voisin, limoges])
+
+        expect(
+            pin(
+                'Saint-Junien (87) : Ferme des Aulnes (création), RC Saint Junien (création)'
+            )
+        ).toBeDefined()
+        expect(pin('Limoges (87) : RCU Limoges (création)')).toBeDefined()
+    })
+
+    it('enlarges the pin of a plan ticked in the table, labelled with that plan only', () => {
+        renderConcurrence([saintJunien, voisin])
+
+        fireEvent.click(planCheckbox('Ferme des Aulnes (création)'))
+
+        expect(pin(/^Saint-Junien/).style.width).toBe('35px')
+        expect(labelLines()).toEqual([
+            'Ferme des Aulnes (création)',
+            'Saint-Junien (87)',
+        ])
+    })
+
+    it('labels a hovered pin with all its plans', () => {
+        renderConcurrence([saintJunien, voisin])
+
+        fireEvent.mouseOver(pin(/^Saint-Junien/))
+
+        expect(labelLines()).toEqual([
+            'Ferme des Aulnes (création)',
+            'RC Saint Junien (création)',
+            'Saint-Junien (87)',
+        ])
+    })
+
+    it('replaces the selection with the plans of a clicked pin', () => {
+        renderConcurrence([saintJunien, voisin, limoges])
+        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+
+        fireEvent.click(pin(/^Saint-Junien/))
+
+        expect(planCheckbox('RC Saint Junien (création)').checked).toBe(true)
+        expect(planCheckbox('Ferme des Aulnes (création)').checked).toBe(true)
+        expect(planCheckbox('RCU Limoges (création)').checked).toBe(false)
+    })
+
+    it('unselects the plans of a pin clicked again', () => {
+        renderConcurrence([saintJunien, limoges])
+
+        fireEvent.click(pin(/^Saint-Junien/))
+        fireEvent.click(pin(/^Saint-Junien/))
+
+        expect(planCheckbox('RC Saint Junien (création)').checked).toBe(false)
+        expect(pin(/^Saint-Junien/).getAttribute('aria-pressed')).toBe('false')
+    })
+
+    it('unfolds the plans of a clicked pin and scrolls to the first', () => {
+        renderConcurrence([saintJunien, voisin])
+        const toggle = (name: string) =>
+            screen.getByRole('button', { name: `${name} (création)` })
+        fireEvent.click(toggle('RC Saint Junien'))
+
+        fireEvent.click(pin(/^Saint-Junien/))
+
+        expect(toggle('RC Saint Junien').getAttribute('aria-expanded')).toBe(
+            'true'
+        )
+        expect(scrollIntoView).toHaveBeenCalledTimes(1)
+        expect(scrollIntoView.mock.contexts[0]).toBe(
+            toggle('Ferme des Aulnes').closest('th')
+        )
+    })
+
+    it('scrolls nowhere when a pin click unselects', () => {
+        renderConcurrence([saintJunien])
+        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+
+        fireEvent.click(pin(/^Saint-Junien/))
+
+        expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('pans to the commune of a plan ticked in the table, without reframing', () => {
+        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+        renderConcurrence([saintJunien, limoges])
+        fitBounds.mockClear()
+
+        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+
+        expect(panTo).toHaveBeenCalledTimes(1)
+        expect(fitBounds).not.toHaveBeenCalled()
+    })
+
+    it('pans nowhere on « Tout sélectionner », even for one plan left', () => {
+        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+        renderConcurrence([saintJunien, limoges])
+        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+        panTo.mockClear()
+
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
+        )
+
+        expect(panTo).not.toHaveBeenCalled()
+    })
+
+    it('says a selected plan with no commune is not on the map', () => {
+        renderConcurrence([
+            { ...saintJunien, plan: planLike({ installationCommune: null }) },
+        ])
+
+        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+
+        expect(
+            screen.getByText(
+                "« RC Saint Junien (création) » n'a pas de commune d'installation : il n'apparaît pas sur la carte."
+            )
+        ).toBeDefined()
+    })
+
+    it('says nothing of a plan with no commune left unselected', () => {
+        renderConcurrence([
+            { ...saintJunien, plan: planLike({ installationCommune: null }) },
+        ])
+
+        expect(screen.queryByText(/pas de commune/)).toBeNull()
+    })
+
+    it('pans to each plan ticked, one after another', () => {
+        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+        renderConcurrence([saintJunien, limoges])
+        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+        panTo.mockClear()
+
+        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+
+        expect(panTo).toHaveBeenCalledTimes(1)
+    })
+
+    it('pans back to no plan once it left the selection', () => {
+        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+        renderConcurrence([saintJunien, limoges])
+        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Tout désélectionner' })
+        )
+
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
+        )
+
+        expect(panTo).toHaveBeenCalledTimes(1)
     })
 })

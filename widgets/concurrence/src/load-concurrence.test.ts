@@ -56,6 +56,7 @@ function ports(approvisionnements: Approvisionnement[]): ConcurrencePorts {
                     },
                 ]),
             getCommuneCenterPosition: () => undefined,
+            getCommuneNom: () => undefined,
             getDepartementContour: () => [],
             getCountryContour: () => [],
         },
