@@ -111,3 +111,44 @@
 .fr-table__content table tbody tr.shared-data-table__detail > td {
     background-color: var(--background-alt-grey);
 }
+
+.fr-table__content table tbody tr.shared-data-table__row--clickable {
+    cursor: pointer;
+}
+
+/* A lighter blue than `--selected`, which keeps its own on a highlighted
+   selected row. */
+.fr-table__content
+    table
+    tbody
+    tr.shared-data-table__row--highlighted:not(
+        .shared-data-table__row--selected
+    )
+    > * {
+    --hover: var(--background-alt-blue-france-hover);
+    --active: var(--background-alt-blue-france-active);
+    background-color: var(--background-alt-blue-france);
+}
+
+/* The blue alone barely shows (RGAA 3.1). */
+.fr-table__content
+    table
+    tbody
+    tr.shared-data-table__row--highlighted:not(
+        .shared-data-table__row--selected
+    )
+    > :first-child {
+    box-shadow: inset 4px 0 0 var(--border-action-high-blue-france);
+}
+
+@media (forced-colors: active) {
+    .fr-table__content
+        table
+        tbody
+        tr.shared-data-table__row--highlighted:not(
+            .shared-data-table__row--selected
+        )
+        > :first-child {
+        border-left: 4px solid Highlight;
+    }
+}

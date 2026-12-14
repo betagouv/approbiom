@@ -47,6 +47,8 @@ export default function SearchBar({
     function closeOnEscape(event: React.KeyboardEvent) {
         if (!isOpen || event.key !== 'Escape') return
 
+        // Tells the page's own Escape handlers this one is spent.
+        event.preventDefault()
         setIsRequested(false)
     }
 

@@ -1,4 +1,4 @@
-import { fetchRecords } from 'e2e/grist-api'
+import { fetchApprovisionnementsOf } from 'e2e/grist-api'
 import { expect, test } from 'e2e/fixtures'
 
 // A seed plan without any approvisionnement.
@@ -27,10 +27,10 @@ test.describe('Widget Saisir des approvisionnements', () => {
             // The approvisionnement this journey creates, found by its tonnage.
             const created = async () => {
                 if (!baseURL) throw new Error('baseURL is not set.')
-                const records = await fetchRecords(
+                const records = await fetchApprovisionnementsOf(
                     { request, baseURL },
                     gristDoc,
-                    'Approvisionnement'
+                    PLAN
                 )
                 return records.find(
                     ({ fields }) => fields.Total_en_tMv_an_ === 400
@@ -143,10 +143,10 @@ test.describe('Widget Saisir des approvisionnements', () => {
                 dialog.getByRole('textbox', { name: /^Répartition/ }).nth(index)
             const tonnages = async () => {
                 if (!baseURL) throw new Error('baseURL is not set.')
-                const records = await fetchRecords(
+                const records = await fetchApprovisionnementsOf(
                     { request, baseURL },
                     gristDoc,
-                    'Approvisionnement'
+                    PLAN
                 )
                 return records.map(({ fields }) => fields.Total_en_tMv_an_)
             }

@@ -45,6 +45,8 @@ export type PlanConcurrence = {
     statut: PlanDApprovisionnement['statut']
 }
 
+export type PlanId = PlanConcurrence['id']
+
 /**
  * A (plan, ressource) total, with its approvisionnements kept for filtering by
  * provenance and fournisseur.

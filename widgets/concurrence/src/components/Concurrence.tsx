@@ -1,9 +1,10 @@
 import '@gouvfr/dsfr/dist/component/alert/alert.main.min.css'
 import './Concurrence.css'
-import ProvenanceMap, {
-    type ProvenanceMapProps,
-} from '@shared/react/ui/components/Ressource/ProvenanceMap'
-import markerIconUrl from 'leaflet/dist/images/marker-icon.png'
+import PlansMap, {
+    type PlansMapApprovisionnement,
+    type PlansMapPlan,
+} from '@shared/react/ui/components/PlansMap'
+import { usePlanSelection } from '@shared/react/hooks/usePlanSelection'
 import MultiSelect, {
     type MultiSelectGroup,
     type MultiSelectOption,
@@ -21,21 +22,21 @@ import {
     getProvenanceLabel,
     PAYS_ETRANGER,
 } from '@shared/core/domain/value-objects/provenance'
-import {
-    codeDepartementOf,
-    type Commune,
-} from '@shared/core/domain/value-objects/commune'
+import type { Commune } from '@shared/core/domain/value-objects/commune'
 
 import { useCallback, useMemo, useState } from 'react'
 import type { Entreprise } from '@shared/core/domain/entities/entreprise'
-import type { ConcurrenceRow, PlanConcurrence } from '../load-concurrence'
+import type {
+    ConcurrenceRow,
+    PlanConcurrence,
+    PlanId,
+} from '../load-concurrence'
 import {
     buildPlansConcurrents,
     getFournisseurOptions,
     type GetIsApprovisionnementRetenu,
 } from '../build-plans-concurrents'
 import ConcurrenceTable from './ConcurrenceTable'
-import { keepShownPlans, selectPin, type PlanId } from '../selection-plans'
 import { getPlanLabel } from '../plan-label'
 import type { PlanDApprovisionnement } from '@shared/core/domain/entities/plan-d-approvisionnement'
 import { PLAN_STATUT_PROJECT } from '@shared/core/domain/value-objects/plan-statut'
@@ -51,17 +52,6 @@ type Props = {
 }
 
 const byLabel = (a: string, b: string) => a.localeCompare(b, 'fr')
-
-/** « Nom (département) », or the code when the référentiel cannot name it. */
-function getCommuneLabel(
-    codeCommune: Commune['codeInsee'],
-    getCommuneNom: ReferentielGeoPort['getCommuneNom']
-): string {
-    const nom = getCommuneNom(codeCommune) ?? codeCommune
-    const departement = codeDepartementOf(codeCommune)
-
-    return departement === undefined ? nom : `${nom} (${departement})`
-}
 
 function getSansCommuneMessage(plans: readonly PlanConcurrence[]): string {
     const noms = plans.map((plan) => `« ${getPlanLabel(plan)} »`).join(', ')
@@ -198,109 +188,70 @@ export default function Concurrence({
         [filteredRows, getIsApprovisionnementRetenu, denominationBySiret]
     )
 
-    const [selectedPlanIds, setSelectedPlanIds] = useState<readonly PlanId[]>(
-        []
-    )
-
-    // A plan the filters hide leaves the selection for good: it comes back
-    // unselected. Adjusted while rendering, as React's docs advise over an
-    // effect, so no frame shows the stale selection.
-    // Memoized: the map's pins follow it, and are redrawn when it changes.
-    const keptPlanIds = useMemo(
+    // On its pin, a plan goes by its label: an installation's plans differ
+    // by their type.
+    const mapPlans = useMemo(
         () =>
-            keepShownPlans(
-                selectedPlanIds,
-                plansConcurrents.map(({ plan }) => plan.id)
-            ),
-        [selectedPlanIds, plansConcurrents]
+            plansConcurrents.map(({ plan }): PlansMapPlan<PlanId> => ({
+                id: plan.id,
+                communeDeSituation: plan.installationCommune,
+                label: getPlanLabel(plan),
+                pinName: getPlanLabel(plan),
+            })),
+        [plansConcurrents]
     )
-    if (keptPlanIds.length !== selectedPlanIds.length) {
-        setSelectedPlanIds(keptPlanIds)
-    }
 
-    const [centered, setCentered] = useState<{
-        planId: PlanId
-        codeCommune: Commune['codeInsee']
-    }>()
-    // Dropped with its plan, as the selection is, so that neither ticking it
-    // again nor showing the map again pans back to it.
-    if (centered !== undefined && !keptPlanIds.includes(centered.planId)) {
-        setCentered(undefined)
-    }
+    // One plan checked in the table, or every plan of a pin clicked on the map.
+    const selection = usePlanSelection(mapPlans)
     const [reveal, setReveal] = useState<{ planIds: readonly PlanId[] }>()
 
-    const centerOnPlan = (planId: PlanId) => {
-        const codeCommune = plansConcurrents.find(
-            ({ plan }) => plan.id === planId
-        )?.plan.installationCommune
-        if (codeCommune) setCentered({ planId, codeCommune })
-    }
-
-    const plansByCommune = useMemo(() => {
-        const byCommune = new Map<Commune['codeInsee'], PlanConcurrence[]>()
-        plansConcurrents.forEach(({ plan }) => {
-            if (plan.installationCommune === null) return
-            const plans = byCommune.get(plan.installationCommune) ?? []
-            byCommune.set(plan.installationCommune, [...plans, plan])
-        })
-        return byCommune
-    }, [plansConcurrents])
-
-    const getCommuneMarker: NonNullable<
-        ProvenanceMapProps['getCommuneMarker']
-    > = useCallback(
-        (codeCommune) => {
-            const plans = plansByCommune.get(codeCommune) ?? []
-            const planIds = plans.map(({ id }) => id)
-            const selectedPlans = plans.filter(({ id }) =>
-                keptPlanIds.includes(id)
-            )
-            const commune = getCommuneLabel(codeCommune, getCommuneNom)
-            const noms = plans.map(getPlanLabel)
-
-            return {
-                alt: `${commune} : ${noms.join(', ')}`,
-                selected: selectedPlans.length > 0,
-                // Hovered: every plan of the pin. Selected: those ticked.
-                label: { titles: noms, subtitle: commune },
-                selectedLabel: {
-                    titles: selectedPlans.map(getPlanLabel),
-                    subtitle: commune,
-                },
-                onClick: () => {
-                    const selection = selectPin(keptPlanIds, planIds)
-                    setSelectedPlanIds(selection)
-                    if (planIds.some((id) => selection.includes(id))) {
-                        setReveal({ planIds })
-                    }
-                },
-            }
+    const { selectCommune } = selection
+    const pickCommune = useCallback(
+        (codeCommune: Commune['codeInsee']) => {
+            if (!selectCommune(codeCommune)) return
+            setReveal({
+                planIds: mapPlans
+                    .filter(
+                        ({ communeDeSituation }) =>
+                            communeDeSituation === codeCommune
+                    )
+                    .map(({ id }) => id),
+            })
         },
-        [plansByCommune, keptPlanIds, getCommuneNom]
+        [selectCommune, mapPlans]
+    )
+
+    // Only those the filters keep: as the table's columns, each plan's
+    // provenances and tonnages.
+    const approvisionnementsRetenusByPlan = useMemo(() => {
+        const byPlan = new Map<PlanId, PlansMapApprovisionnement[]>()
+        filteredRows.forEach(({ plan, approvisionnements }) => {
+            byPlan.set(plan.id, [
+                ...(byPlan.get(plan.id) ?? []),
+                ...approvisionnements
+                    .filter(getIsApprovisionnementRetenu)
+                    .map(({ provenance, tonnageTotal }) => ({
+                        provenance: getProvenanceLabel(provenance),
+                        tonnageTotal,
+                    })),
+            ])
+        })
+        return byPlan
+    }, [filteredRows, getIsApprovisionnementRetenu])
+
+    const getApprovisionnementsOf = useCallback(
+        ({ id }: PlansMapPlan<PlanId>) =>
+            approvisionnementsRetenusByPlan.get(id) ?? [],
+        [approvisionnementsRetenusByPlan]
     )
 
     const selectedSansCommune = plansConcurrents
         .map(({ plan }) => plan)
         .filter(
             ({ id, installationCommune }) =>
-                installationCommune === null && keptPlanIds.includes(id)
+                installationCommune === null &&
+                selection.selectedPlanIds.includes(id)
         )
-
-    const communes = useMemo(
-        () =>
-            plansConcurrents
-                .map(({ plan }) => plan.installationCommune)
-                .filter((commune) => commune !== null),
-        [plansConcurrents]
-    )
-
-    const approvisionnementsRetenus = useMemo(
-        () =>
-            filteredRows.flatMap((item) =>
-                item.approvisionnements.filter(getIsApprovisionnementRetenu)
-            ),
-        [filteredRows, getIsApprovisionnementRetenu]
-    )
 
     return (
         <div className="concurrence">
@@ -354,47 +305,41 @@ export default function Concurrence({
                 <div className="concurrence__table">
                     <ConcurrenceTable
                         plansConcurrents={plansConcurrents}
-                        selectedPlanIds={keptPlanIds}
-                        onSelectionChange={setSelectedPlanIds}
-                        onPlanChecked={centerOnPlan}
+                        selectedPlanId={selection.selectedPlanId}
+                        highlightedPlanIds={selection.highlightedPlanIds}
+                        onSelect={selection.selectPlan}
+                        onPlanHover={selection.hoverPlan}
                         reveal={reveal}
                     />
                 </div>
 
                 <div className="concurrence__map">
-                    <ProvenanceMap
-                        approvisionnements={approvisionnementsRetenus}
-                        communes={communes}
+                    <PlansMap
+                        plans={mapPlans}
+                        getApprovisionnementsOf={getApprovisionnementsOf}
+                        departementsByRegion={departementsByRegion}
+                        getCommuneNom={getCommuneNom}
                         getCommuneCenterPosition={getCommuneCenterPosition}
                         getDepartementContour={getDepartementContour}
                         getCountryContour={getCountryContour}
-                        getCommuneMarker={getCommuneMarker}
-                        centerOn={centered}
+                        selection={selection}
+                        onCommuneClick={pickCommune}
+                        notice={
+                            // Always rendered: a live region added with its
+                            // text is not announced.
+                            <div aria-live="polite">
+                                {selectedSansCommune.length > 0 && (
+                                    <div className="fr-alert fr-alert--info fr-alert--sm concurrence__map-notice">
+                                        <p>
+                                            {getSansCommuneMessage(
+                                                selectedSansCommune
+                                            )}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        }
                     />
-                    <div className="concurrence__map-overlay">
-                        {/* Always rendered: a live region added with its text is not announced. */}
-                        <div aria-live="polite">
-                            {selectedSansCommune.length > 0 && (
-                                <div className="fr-alert fr-alert--info fr-alert--sm concurrence__map-notice">
-                                    <p>
-                                        {getSansCommuneMessage(
-                                            selectedSansCommune
-                                        )}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-                        {communes.length > 0 && (
-                            <p className="concurrence__map-legend">
-                                <img
-                                    className="concurrence__map-legend-pin"
-                                    src={markerIconUrl}
-                                    alt=""
-                                />
-                                Commune de l&apos;installation
-                            </p>
-                        )}
-                    </div>
                 </div>
             </div>
         </div>

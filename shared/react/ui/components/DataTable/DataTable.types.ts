@@ -29,6 +29,19 @@ export type DataTableProps<T> = {
     selectedRows?: readonly T[]
     onSelectionChange?: (rows: T[]) => void
     selectionLabel?: (row: T) => string
+    // `single`: radios, so checking a row unchecks the others, and checking the
+    // checked one again unchecks it; no « Tout sélectionner ». Defaults to
+    // `multiple`.
+    selectionMode?: 'multiple' | 'single'
+    // The hidden name of the selection column, in `single` mode.
+    selectionHeader?: string
+    // A click anywhere on a row toggles it too, but on a control of its own.
+    // The checkbox stays, for the keyboard and screen readers.
+    selectOnRowClick?: boolean
+    // As the pointer or the focus comes into a row and leaves it.
+    onRowHover?: (row: T, hovered: boolean) => void
+    // Drawn on a tinted background, as a hover the caller decides on.
+    highlightedRows?: readonly T[]
 
     // Part of the table's accessible name: keep it to one sentence.
     description?: string

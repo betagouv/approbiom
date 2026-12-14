@@ -363,7 +363,9 @@ describe('Concurrence', () => {
 
         expect(markers(container)).toHaveLength(0)
         expect(polygons(container)).toHaveLength(2)
-        expect(screen.queryByText("Commune de l'installation")).toBeNull()
+        expect(
+            screen.getByText('Provenance(s), selon le tonnage')
+        ).toBeDefined()
     })
 
     it('says as much when the filters leave nothing to place', () => {
@@ -429,48 +431,56 @@ describe('Concurrence selection', () => {
         }),
     }
 
-    const planCheckbox = (installationNom: string) =>
-        screen.queryByRole<HTMLInputElement>('checkbox', {
+    const planRadio = (installationNom: string) =>
+        screen.queryByRole<HTMLInputElement>('radio', {
             name: `Sélectionner le plan ${installationNom} (création)`,
         })
 
-    it('selects a plan from the table', () => {
+    it('selects one plan at a time from the table', () => {
+        renderConcurrence([saintJunien, enService])
+        fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
+        check('en service')
+
+        fireEvent.click(planRadio('RC Saint Junien')!)
+        fireEvent.click(planRadio('Chaufferie du Plateau')!)
+
+        expect(planRadio('RC Saint Junien')?.checked).toBe(false)
+        expect(planRadio('Chaufferie du Plateau')?.checked).toBe(true)
+    })
+
+    it('unselects the plan on Escape', () => {
         renderConcurrence()
+        fireEvent.click(planRadio('RC Saint Junien')!)
 
-        fireEvent.click(planCheckbox('RC Saint Junien')!)
+        fireEvent.keyDown(document.body, { key: 'Escape' })
 
-        expect(planCheckbox('RC Saint Junien')?.checked).toBe(true)
-        expect(screen.getByText('1 plan sélectionné')).toBeDefined()
+        expect(planRadio('RC Saint Junien')?.checked).toBe(false)
     })
 
     it('unselects for good a plan the filters hide', () => {
         renderConcurrence([saintJunien, enService])
         fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
         check('en service')
-        fireEvent.click(planCheckbox('Chaufferie du Plateau')!)
+        fireEvent.click(planRadio('Chaufferie du Plateau')!)
 
         check('en service')
 
-        expect(planCheckbox('Chaufferie du Plateau')).toBeNull()
-        expect(screen.queryByText(/sélectionnés?$/)).toBeNull()
+        expect(planRadio('Chaufferie du Plateau')).toBeNull()
 
         check('en service')
 
-        expect(planCheckbox('Chaufferie du Plateau')?.checked).toBe(false)
+        expect(planRadio('Chaufferie du Plateau')?.checked).toBe(false)
     })
 
-    it('keeps the plans still shown selected when the filters change', () => {
+    it('keeps the plan selected while the filters still show it', () => {
         renderConcurrence([saintJunien, enService])
         fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
         check('en service')
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
-        )
+        fireEvent.click(planRadio('RC Saint Junien')!)
 
         check('en service')
 
-        expect(planCheckbox('RC Saint Junien')?.checked).toBe(true)
-        expect(screen.getByText('1 plan sélectionné')).toBeDefined()
+        expect(planRadio('RC Saint Junien')?.checked).toBe(true)
     })
 })
 
@@ -490,8 +500,8 @@ describe('Concurrence map selection', () => {
         plan: planLike({ id: 4, installationNom: 'Ferme des Aulnes' }),
     }
 
-    const planCheckbox = (name: string) =>
-        screen.getByRole<HTMLInputElement>('checkbox', {
+    const planRadio = (name: string) =>
+        screen.getByRole<HTMLInputElement>('radio', {
             name: `Sélectionner le plan ${name}`,
         })
 
@@ -501,6 +511,16 @@ describe('Concurrence map selection', () => {
         [...document.querySelectorAll('.map__label p')].map(
             (line) => line.textContent
         )
+
+    const pinkZones = (container: HTMLElement) =>
+        [...polygons(container)].filter(
+            (path) => path.getAttribute('fill') === '#ce614a'
+        )
+
+    const group = (installationNom: string) =>
+        screen
+            .getByRole('button', { name: `${installationNom} (création)` })
+            .closest('tbody') as HTMLElement
 
     // jsdom has no scrollIntoView.
     const scrollIntoView = vi.fn()
@@ -522,22 +542,49 @@ describe('Concurrence map selection', () => {
 
         expect(
             pin(
-                'Saint-Junien (87) : Ferme des Aulnes (création), RC Saint Junien (création)'
+                'Saint-Junien (87154) : Ferme des Aulnes (création), RC Saint Junien (création)'
             )
         ).toBeDefined()
-        expect(pin('Limoges (87) : RCU Limoges (création)')).toBeDefined()
+        expect(pin('Limoges (87085) : RCU Limoges (création)')).toBeDefined()
     })
 
-    it('enlarges the pin of a plan ticked in the table, labelled with that plan only', () => {
-        renderConcurrence([saintJunien, voisin])
+    it('draws the provenances of a plan checked in the table in pink, its pin too', () => {
+        const { container } = renderConcurrence([saintJunien, limoges])
 
-        fireEvent.click(planCheckbox('Ferme des Aulnes (création)'))
+        fireEvent.click(planRadio('RCU Limoges (création)'))
 
-        expect(pin(/^Saint-Junien/).style.width).toBe('35px')
-        expect(labelLines()).toEqual([
-            'Ferme des Aulnes (création)',
-            'Saint-Junien (87)',
-        ])
+        expect(pinkZones(container)).toHaveLength(2)
+        expect(pin(/^Limoges/).getAttribute('src')).toContain(
+            encodeURIComponent('#ce614a')
+        )
+        // Enlarged only while hovered: a selection shows in pink.
+        expect(pin(/^Limoges/).style.width).toBe('25px')
+        expect(pin(/^Limoges/).getAttribute('aria-pressed')).toBe('false')
+    })
+
+    it('draws in pink only the provenances the filters keep', () => {
+        const { container } = renderConcurrence([saintJunien])
+        openProvenanceFilter()
+        check('87')
+
+        fireEvent.click(planRadio('RC Saint Junien (création)'))
+
+        expect(polygons(container)).toHaveLength(1)
+        expect(pinkZones(container)).toHaveLength(1)
+    })
+
+    it('draws the provenances of a hovered plan in pink, its pin enlarged', () => {
+        const { container } = renderConcurrence([saintJunien, limoges])
+
+        fireEvent.mouseEnter(group('RCU Limoges'))
+
+        expect(pinkZones(container)).toHaveLength(2)
+        expect(pin(/^Limoges/).style.width).toBe('35px')
+        expect(pin(/^Saint-Junien/).style.width).toBe('25px')
+
+        fireEvent.mouseLeave(group('RCU Limoges'))
+
+        expect(pin(/^Limoges/).style.width).toBe('25px')
     })
 
     it('labels a hovered pin with all its plans', () => {
@@ -548,29 +595,52 @@ describe('Concurrence map selection', () => {
         expect(labelLines()).toEqual([
             'Ferme des Aulnes (création)',
             'RC Saint Junien (création)',
-            'Saint-Junien (87)',
+            'Saint-Junien (87154)',
         ])
     })
 
-    it('replaces the selection with the plans of a clicked pin', () => {
+    it('picks the commune of a clicked pin: its plans tinted, none checked', () => {
         renderConcurrence([saintJunien, voisin, limoges])
-        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+        fireEvent.click(planRadio('RCU Limoges (création)'))
 
         fireEvent.click(pin(/^Saint-Junien/))
 
-        expect(planCheckbox('RC Saint Junien (création)').checked).toBe(true)
-        expect(planCheckbox('Ferme des Aulnes (création)').checked).toBe(true)
-        expect(planCheckbox('RCU Limoges (création)').checked).toBe(false)
+        expect(pin(/^Saint-Junien/).getAttribute('aria-pressed')).toBe('true')
+        expect(planRadio('RCU Limoges (création)').checked).toBe(false)
+        expect(planRadio('RC Saint Junien (création)').checked).toBe(false)
+        expect(group('RC Saint Junien').className).toBe(
+            'concurrence-table__plan-group--highlighted'
+        )
+        expect(group('Ferme des Aulnes').className).toBe(
+            'concurrence-table__plan-group--highlighted'
+        )
+        expect(group('RCU Limoges').className).toBe('')
     })
 
-    it('unselects the plans of a pin clicked again', () => {
+    it('centres the map on a clicked pin', () => {
+        const setView = vi.spyOn(L.Map.prototype, 'setView')
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+        renderConcurrence([saintJunien, limoges])
+        setView.mockClear()
+        fitBounds.mockClear()
+
+        fireEvent.click(pin(/^Saint-Junien/))
+
+        expect(fitBounds).not.toHaveBeenCalled()
+        // The one position the fake référentiel gives: Saint-Junien's.
+        expect(
+            L.latLng(setView.mock.lastCall?.[0] as L.LatLngExpression)
+        ).toEqual(L.latLng(45.88, 0.9))
+    })
+
+    it('releases the commune of a pin clicked again', () => {
         renderConcurrence([saintJunien, limoges])
 
         fireEvent.click(pin(/^Saint-Junien/))
         fireEvent.click(pin(/^Saint-Junien/))
 
-        expect(planCheckbox('RC Saint Junien (création)').checked).toBe(false)
         expect(pin(/^Saint-Junien/).getAttribute('aria-pressed')).toBe('false')
+        expect(group('RC Saint Junien').className).toBe('')
     })
 
     it('unfolds the plans of a clicked pin and scrolls to the first', () => {
@@ -586,42 +656,43 @@ describe('Concurrence map selection', () => {
         )
         expect(scrollIntoView).toHaveBeenCalledTimes(1)
         expect(scrollIntoView.mock.contexts[0]).toBe(
-            toggle('Ferme des Aulnes').closest('th')
+            toggle('Ferme des Aulnes').closest('tr')
         )
     })
 
-    it('scrolls nowhere when a pin click unselects', () => {
+    it('scrolls nowhere when a pin click releases its commune', () => {
         renderConcurrence([saintJunien])
-        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+        fireEvent.click(pin(/^Saint-Junien/))
+        scrollIntoView.mockClear()
 
         fireEvent.click(pin(/^Saint-Junien/))
 
         expect(scrollIntoView).not.toHaveBeenCalled()
     })
 
-    it('pans to the commune of a plan ticked in the table, without reframing', () => {
-        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+    it('frames the map on the commune of the plans, not on their provenances', () => {
         const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
-        renderConcurrence([saintJunien, limoges])
-        fitBounds.mockClear()
 
-        fireEvent.click(planCheckbox('RCU Limoges (création)'))
+        renderConcurrence()
 
-        expect(panTo).toHaveBeenCalledTimes(1)
-        expect(fitBounds).not.toHaveBeenCalled()
+        // One commune, no closer than its département; the Allemagne left out.
+        const [frame, options] = fitBounds.mock.lastCall ?? []
+        const centre = (frame as L.LatLngBounds).getCenter()
+        expect(centre.lat).toBeCloseTo(45.88)
+        expect(centre.lng).toBeCloseTo(0.9)
+        expect(options).toEqual({ maxZoom: 9 })
     })
 
-    it('pans nowhere on « Tout sélectionner », even for one plan left', () => {
-        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
+    it('centres the map on the pin of a plan checked in the table', () => {
+        const setView = vi.spyOn(L.Map.prototype, 'setView')
         renderConcurrence([saintJunien, limoges])
-        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
-        panTo.mockClear()
 
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
-        )
+        fireEvent.click(planRadio('RCU Limoges (création)'))
 
-        expect(panTo).not.toHaveBeenCalled()
+        // The one position the fake référentiel gives: Saint-Junien's.
+        expect(
+            L.latLng(setView.mock.lastCall?.[0] as L.LatLngExpression)
+        ).toEqual(L.latLng(45.88, 0.9))
     })
 
     it('says a selected plan with no commune is not on the map', () => {
@@ -629,7 +700,7 @@ describe('Concurrence map selection', () => {
             { ...saintJunien, plan: planLike({ installationCommune: null }) },
         ])
 
-        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+        fireEvent.click(planRadio('RC Saint Junien (création)'))
 
         expect(
             screen.getByText(
@@ -646,30 +717,13 @@ describe('Concurrence map selection', () => {
         expect(screen.queryByText(/pas de commune/)).toBeNull()
     })
 
-    it('pans to each plan ticked, one after another', () => {
-        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
-        renderConcurrence([saintJunien, limoges])
-        fireEvent.click(planCheckbox('RCU Limoges (création)'))
-        fireEvent.click(planCheckbox('RCU Limoges (création)'))
-        panTo.mockClear()
+    it('says the provenances of the plan selected to screen readers', () => {
+        renderConcurrence([saintJunien])
 
-        fireEvent.click(planCheckbox('RC Saint Junien (création)'))
+        fireEvent.click(planRadio('RC Saint Junien (création)'))
 
-        expect(panTo).toHaveBeenCalledTimes(1)
-    })
-
-    it('pans back to no plan once it left the selection', () => {
-        const panTo = vi.spyOn(L.Map.prototype, 'panTo')
-        renderConcurrence([saintJunien, limoges])
-        fireEvent.click(planCheckbox('RCU Limoges (création)'))
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Tout désélectionner' })
+        expect(screen.getByRole('status').textContent).toBe(
+            'Provenance(s) du plan RC Saint Junien (création) : Haute-Vienne (87) : 120 t, Allemagne : 80 t.'
         )
-
-        fireEvent.click(
-            screen.getByRole('checkbox', { name: 'Tout sélectionner' })
-        )
-
-        expect(panTo).toHaveBeenCalledTimes(1)
     })
 })

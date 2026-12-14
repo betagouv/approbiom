@@ -17,6 +17,7 @@ import type {
 } from '@shared/react/ui/components/MultiSelect'
 import { getOptions } from '@shared/react/ui/components/MultiSelect/getOptions'
 import { normalizeSearchText } from '@shared/react/search-text'
+import { getCommuneLabel } from '@shared/react/ui/components/PlansMap/labels'
 
 export const SANS_APPEL_A_PROJET_LABEL =
     "Aucun appel à projet n'est lié à ce plan"
@@ -191,16 +192,19 @@ export function getCrbOptions(
     return [...crbs, { value: SANS_CRB_VALUE, label: SANS_CRB_LABEL }]
 }
 
-/**
- * « Nom (code INSEE) », or the code alone when the référentiel cannot name it.
- */
+/** The plan's commune of situation, as the map names it. */
 export function getCommuneDeSituationLabel(
     plan: Pick<PlanDetail, 'communeDeSituation'>,
     getCommuneNom: ReferentielGeoPort['getCommuneNom']
 ): string | null {
-    const code = plan.communeDeSituation
-    if (code === null) return null
+    return plan.communeDeSituation === null
+        ? null
+        : getCommuneLabel(plan.communeDeSituation, getCommuneNom)
+}
 
-    const nom = getCommuneNom(code)
-    return nom === undefined ? code : `${nom} (${code})`
+/** Its name, else its installation's, else its number. */
+export function getPlanLabel(
+    plan: Pick<PlanDetail, 'id' | 'nom' | 'installationNom'>
+): string {
+    return plan.nom || plan.installationNom || String(plan.id)
 }

@@ -40,11 +40,19 @@
     margin-bottom: 0;
 }
 
-/* min-height keeps the table from being squeezed to a strip: past it the page
-   scrolls. */
-.accueil__table {
+/* min-height keeps the table and the map from being squeezed to a strip: past
+   it the page scrolls. */
+.accueil__results {
+    display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 35%);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 1.5rem;
     min-height: 20rem;
+}
+
+.accueil__table {
+    min-width: 0;
 }
 
 /* Each box down to `fr-table__container` (DSFR's scrolling box) hands its
@@ -77,4 +85,18 @@
     display: block;
     max-width: 12.5rem;
     white-space: normal;
+}
+
+/* RGAA 10.11 (reflow): below 48em, two columns would overflow sideways, so
+   the table and the map stack and the page scrolls instead. */
+@media (max-width: 47.99em) {
+    .accueil {
+        height: auto;
+    }
+
+    .accueil__results {
+        grid-template-columns: minmax(0, 1fr);
+        /* The map would trap the scroll past the screen's height. */
+        grid-template-rows: auto min(30rem, 70vh);
+    }
 }

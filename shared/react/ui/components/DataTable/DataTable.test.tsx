@@ -25,6 +25,7 @@ const columns = [
 
 afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
 })
 
 describe('DataTable', () => {
@@ -226,6 +227,192 @@ describe('DataTable', () => {
         fireEvent.click(getCheckbox('Tout sélectionner'))
 
         expect(onSelectionChange).toHaveBeenCalledWith([])
+    })
+
+    describe('single selection', () => {
+        const getRadio = (name: string) => screen.getByRole('radio', { name })
+
+        const renderSingle = (
+            props: Partial<Parameters<typeof DataTable<Plan>>[0]> = {}
+        ) => {
+            const onSelectionChange = vi.fn<(rows: Plan[]) => void>()
+            render(
+                <DataTable
+                    caption="Plans d’approvisionnement"
+                    rows={plans}
+                    columns={columns}
+                    selectedRows={[]}
+                    selectionLabel={selectionLabel}
+                    onSelectionChange={onSelectionChange}
+                    selectionMode="single"
+                    {...props}
+                />
+            )
+            return onSelectionChange
+        }
+
+        it('offers one radio per row, in one group, and no « Tout sélectionner »', () => {
+            renderSingle()
+
+            const radios = screen.getAllByRole<HTMLInputElement>('radio')
+            expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+            expect(radios).toHaveLength(plans.length)
+            expect(new Set(radios.map(({ name }) => name)).size).toBe(1)
+        })
+
+        it('keeps the radio’s name off screen', () => {
+            renderSingle()
+
+            expect(screen.getByText('Sélectionner Plan Nord').className).toBe(
+                'fr-sr-only'
+            )
+        })
+
+        it('leaves a row alone when its text is being selected', () => {
+            const onSelectionChange = renderSingle({ selectOnRowClick: true })
+            const getSelection = vi
+                .spyOn(window, 'getSelection')
+                .mockReturnValue({ toString: () => 'Terminé' } as Selection)
+
+            fireEvent.click(screen.getByText('Terminé'))
+
+            expect(onSelectionChange).not.toHaveBeenCalled()
+            getSelection.mockRestore()
+        })
+
+        it('names the selection column as asked', () => {
+            renderSingle({ selectionHeader: 'Sélection (un plan à la fois)' })
+
+            expect(
+                screen.getByRole('columnheader', {
+                    name: 'Sélection (un plan à la fois)',
+                })
+            ).toBeDefined()
+        })
+
+        it('replaces the selection with the row checked', () => {
+            const onSelectionChange = renderSingle({ selectedRows: [plans[0]] })
+
+            fireEvent.click(getRadio('Sélectionner Plan Sud'))
+
+            expect(onSelectionChange).toHaveBeenCalledWith([plans[1]])
+        })
+
+        it('empties the selection when its row is unchecked', () => {
+            const onSelectionChange = renderSingle({ selectedRows: [plans[0]] })
+
+            fireEvent.click(getRadio('Sélectionner Plan Nord'))
+
+            expect(onSelectionChange).toHaveBeenCalledWith([])
+        })
+
+        it('toggles a row clicked anywhere, when asked to', () => {
+            const onSelectionChange = renderSingle({ selectOnRowClick: true })
+
+            fireEvent.click(screen.getByText('Terminé'))
+
+            expect(onSelectionChange).toHaveBeenCalledWith([plans[1]])
+        })
+
+        it('leaves a click on a row alone unless asked', () => {
+            const onSelectionChange = renderSingle()
+
+            fireEvent.click(screen.getByText('Terminé'))
+
+            expect(onSelectionChange).not.toHaveBeenCalled()
+        })
+
+        it('leaves to a control of its own a click inside a row', () => {
+            const onSelectionChange = renderSingle({
+                selectOnRowClick: true,
+                columns: [
+                    ...columns,
+                    {
+                        id: 'action',
+                        header: 'Action',
+                        render: (plan: Plan) => (
+                            <button type="button">Voir {plan.nom}</button>
+                        ),
+                    },
+                ],
+            })
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Voir Plan Sud' })
+            )
+
+            expect(onSelectionChange).not.toHaveBeenCalled()
+        })
+
+        it('unchecks a row clicked again anywhere', () => {
+            const onSelectionChange = renderSingle({
+                selectedRows: [plans[1]],
+                selectOnRowClick: true,
+            })
+
+            fireEvent.click(screen.getByText('Terminé'))
+
+            expect(onSelectionChange).toHaveBeenCalledWith([])
+        })
+
+        it('checks a row once when its radio is clicked', () => {
+            const onSelectionChange = renderSingle({ selectOnRowClick: true })
+
+            fireEvent.click(getRadio('Sélectionner Plan Sud'))
+
+            expect(onSelectionChange).toHaveBeenCalledTimes(1)
+        })
+    })
+
+    it('marks the rows it is asked to highlight', () => {
+        render(
+            <DataTable
+                caption="Plans d’approvisionnement"
+                rows={plans}
+                columns={columns}
+                highlightedRows={[plans[1]]}
+            />
+        )
+        const rowOf = (nom: string) => screen.getByText(nom).closest('tr')
+
+        expect(
+            rowOf('Plan Sud')?.classList.contains(
+                'shared-data-table__row--highlighted'
+            )
+        ).toBe(true)
+        expect(
+            rowOf('Plan Nord')?.classList.contains(
+                'shared-data-table__row--highlighted'
+            )
+        ).toBe(false)
+    })
+
+    it('tells as the pointer comes into a row and leaves it, or the focus', () => {
+        const onRowHover = vi.fn()
+        render(
+            <DataTable
+                caption="Plans d’approvisionnement"
+                rows={plans}
+                columns={columns}
+                selectionMode="single"
+                selectedRows={[]}
+                onSelectionChange={() => {}}
+                onRowHover={onRowHover}
+            />
+        )
+        const row = screen.getByText('Plan Sud').closest('tr') as Element
+
+        fireEvent.mouseEnter(row)
+        fireEvent.mouseLeave(row)
+        fireEvent.focus(within(row as HTMLElement).getByRole('radio'))
+        fireEvent.blur(within(row as HTMLElement).getByRole('radio'))
+
+        expect(onRowHover.mock.calls).toEqual([
+            [plans[1], true],
+            [plans[1], false],
+            [plans[1], true],
+            [plans[1], false],
+        ])
     })
 
     describe('sorting', () => {

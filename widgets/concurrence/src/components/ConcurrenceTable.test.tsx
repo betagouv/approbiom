@@ -54,7 +54,7 @@ const plan = (id: number, ressources: RessourceConcurrente[]) =>
     }) satisfies PlanConcurrent
 
 /** A table nothing is selected in, that ignores what is clicked. */
-const noSelection = { selectedPlanIds: [], onSelectionChange: () => {} }
+const noSelection = { selectedPlanId: undefined, onSelect: () => {} }
 
 afterEach(() => {
     cleanup()
@@ -106,13 +106,12 @@ describe('ConcurrenceTable', () => {
             .closest('th')
 
         expect(header?.colSpan).toBe(4)
-        expect(header?.className).toContain('fr-enlarge-button')
         expect(header?.textContent).toContain('création')
         expect(header?.textContent).toContain('Statut : projet')
         expect(header?.textContent).toContain('Charente-Maritime')
     })
 
-    it('shows the tonnage of each plan in its header, so the whole row toggles it', () => {
+    it('shows the tonnage of each plan in its header', () => {
         render(
             <ConcurrenceTable
                 {...noSelection}
@@ -337,36 +336,48 @@ describe('ConcurrenceTable', () => {
 })
 
 describe('ConcurrenceTable selection', () => {
-    const selectAll = () =>
-        screen.getByRole<HTMLInputElement>('checkbox', {
-            name: 'Tout sélectionner',
+    const radio = (id: number) =>
+        screen.getByRole<HTMLInputElement>('radio', {
+            name: `Sélectionner le plan Chaufferie fictive ${id} (création)`,
         })
 
-    it('selects a plan from its checkbox', () => {
-        const onSelectionChange = vi.fn()
+    it('selects one plan at a time from its radio', () => {
+        const onSelect = vi.fn()
         render(
             <ConcurrenceTable
                 plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
-                selectedPlanIds={[2]}
-                onSelectionChange={onSelectionChange}
+                selectedPlanId={2}
+                onSelect={onSelect}
             />
         )
 
-        fireEvent.click(
-            screen.getByRole('checkbox', {
-                name: 'Sélectionner le plan Chaufferie fictive 1 (création)',
-            })
-        )
+        fireEvent.click(radio(1))
 
-        expect(onSelectionChange).toHaveBeenCalledWith([2, 1])
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith(1)
+        expect(radio(1).name).toBe(radio(2).name)
     })
 
-    it('marks the rows of a selected plan, ressources included', () => {
+    it('unselects the plan when its radio is clicked again', () => {
+        const onSelect = vi.fn()
         render(
             <ConcurrenceTable
+                plansConcurrents={[plan(1, [plaquettes])]}
+                selectedPlanId={1}
+                onSelect={onSelect}
+            />
+        )
+
+        fireEvent.click(radio(1))
+
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith(undefined)
+    })
+
+    it('marks the rows of the selected plan, ressources included', () => {
+        render(
+            <ConcurrenceTable
+                {...noSelection}
                 plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
-                selectedPlanIds={[1]}
-                onSelectionChange={() => {}}
+                selectedPlanId={1}
             />
         )
 
@@ -378,81 +389,116 @@ describe('ConcurrenceTable selection', () => {
         expect(
             [...other.rows].map((row) => row.getAttribute('aria-selected'))
         ).toEqual(['false', 'false'])
-        expect(
-            screen.getByRole<HTMLInputElement>('checkbox', {
-                name: 'Sélectionner le plan Chaufferie fictive 1 (création)',
-            }).checked
-        ).toBe(true)
+        expect(radio(1).checked).toBe(true)
     })
 
-    it('selects every plan shown, then none, from the header checkbox', () => {
-        const onSelectionChange = vi.fn()
+    it('tints the rows of the plans highlighted, not selected', () => {
+        render(
+            <ConcurrenceTable
+                {...noSelection}
+                plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
+                highlightedPlanIds={[2]}
+            />
+        )
+
+        const [first, second] = document.querySelectorAll('tbody')
+
+        expect(first.className).toBe('')
+        expect(second.className).toBe(
+            'concurrence-table__plan-group--highlighted'
+        )
+    })
+
+    it('says when a plan is hovered, or its radio focused', () => {
+        const onPlanHover = vi.fn()
+        render(
+            <ConcurrenceTable
+                {...noSelection}
+                plansConcurrents={[plan(1, [plaquettes])]}
+                onPlanHover={onPlanHover}
+            />
+        )
+        const [group] = document.querySelectorAll('tbody')
+
+        fireEvent.mouseEnter(group)
+        fireEvent.mouseLeave(group)
+        fireEvent.focus(radio(1))
+
+        expect(onPlanHover.mock.calls).toEqual([
+            [1, true],
+            [1, false],
+            [1, true],
+        ])
+    })
+
+    it('selects a plan on a click anywhere in its rows, then unselects it', () => {
+        const onSelect = vi.fn()
         const plans = [plan(1, [plaquettes]), plan(2, [connexes])]
         const { rerender } = render(
             <ConcurrenceTable
                 plansConcurrents={plans}
-                selectedPlanIds={[]}
-                onSelectionChange={onSelectionChange}
+                onSelect={onSelect}
+                selectedPlanId={undefined}
             />
         )
 
-        fireEvent.click(selectAll())
-        expect(onSelectionChange).toHaveBeenLastCalledWith([1, 2])
+        // The first plan's header, the second's ressource row.
+        const [departement] = screen.getAllByText('Charente-Maritime')
+        fireEvent.click(departement)
+        fireEvent.click(screen.getByText('Connexes de scierie'))
+
+        expect(onSelect.mock.calls).toEqual([[1], [2]])
 
         rerender(
             <ConcurrenceTable
                 plansConcurrents={plans}
-                selectedPlanIds={[1, 2]}
-                onSelectionChange={onSelectionChange}
+                onSelect={onSelect}
+                selectedPlanId={2}
             />
         )
+        fireEvent.click(screen.getByText('Connexes de scierie'))
 
-        expect(selectAll().checked).toBe(true)
-        fireEvent.click(selectAll())
-        expect(onSelectionChange).toHaveBeenLastCalledWith([])
+        expect(onSelect).toHaveBeenLastCalledWith(undefined)
     })
 
-    it('shows the header checkbox as mixed when only some plans are selected', () => {
+    it('folds a plan on its name without selecting it', () => {
+        const onSelect = vi.fn()
         render(
             <ConcurrenceTable
-                plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
-                selectedPlanIds={[1]}
-                onSelectionChange={() => {}}
+                plansConcurrents={[plan(1, [plaquettes])]}
+                onSelect={onSelect}
+                selectedPlanId={undefined}
             />
         )
+        const toggle = screen.getByRole('button', {
+            name: 'Chaufferie fictive 1 (création)',
+        })
 
-        expect(selectAll().checked).toBe(false)
-        expect(selectAll().indeterminate).toBe(true)
+        fireEvent.click(toggle)
+
+        expect(toggle.getAttribute('aria-expanded')).toBe('false')
+        expect(onSelect).not.toHaveBeenCalled()
     })
 
-    it('disables the header checkbox when no plan is shown', () => {
-        render(<ConcurrenceTable {...noSelection} plansConcurrents={[]} />)
-
-        expect(selectAll().disabled).toBe(true)
-    })
-
-    it('counts the selected plans, and clears them', () => {
-        const onSelectionChange = vi.fn()
+    it('selects nothing on a click that ends selecting text', () => {
+        const onSelect = vi.fn()
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+            toString: () => 'Scierie Exemple',
+        } as Selection)
         render(
             <ConcurrenceTable
-                plansConcurrents={[plan(1, [plaquettes]), plan(2, [connexes])]}
-                selectedPlanIds={[1, 2]}
-                onSelectionChange={onSelectionChange}
+                plansConcurrents={[plan(1, [plaquettes])]}
+                onSelect={onSelect}
+                selectedPlanId={undefined}
             />
         )
 
-        expect(screen.getByText('2 plans sélectionnés')).toBeDefined()
+        fireEvent.click(screen.getByText('Scierie Exemple'))
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Tout désélectionner' })
-        )
-
-        expect(onSelectionChange).toHaveBeenCalledWith([])
-        // WCAG 2.4.3: the button goes away with the selection.
-        expect(document.activeElement).toBe(selectAll())
+        expect(onSelect).not.toHaveBeenCalled()
     })
 
-    it('offers no clearing when nothing is selected', () => {
+    it('names its selection column for screen readers', () => {
         render(
             <ConcurrenceTable
                 {...noSelection}
@@ -460,9 +506,27 @@ describe('ConcurrenceTable selection', () => {
             />
         )
 
-        expect(screen.queryByText(/sélectionnés?$/)).toBeNull()
         expect(
-            screen.queryByRole('button', { name: 'Tout désélectionner' })
-        ).toBeNull()
+            screen.getByRole('columnheader', {
+                name: 'Sélection (un plan à la fois)',
+            })
+        ).toBeDefined()
+    })
+
+    it('says how to select, and to unselect', () => {
+        render(
+            <ConcurrenceTable
+                {...noSelection}
+                plansConcurrents={[plan(1, [plaquettes])]}
+            />
+        )
+
+        expect(
+            screen.getByRole('table').getAttribute('aria-describedby')
+        ).toContain(
+            screen.getByText(
+                'Sélectionnez un plan pour voir ses provenances sur la carte. Échap pour désélectionner.'
+            ).id
+        )
     })
 })

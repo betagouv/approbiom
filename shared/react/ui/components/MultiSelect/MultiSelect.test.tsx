@@ -103,6 +103,22 @@ describe('MultiSelect', () => {
         expect(getTrigger().getAttribute('aria-expanded')).toBe('false')
     })
 
+    it('marks as handled the Escape that closes the panel', () => {
+        render(<ControlledMultiSelect />)
+        open()
+
+        // fireEvent answers false when the event was default-prevented.
+        expect(
+            fireEvent.keyDown(getCheckbox('Bas-Rhin'), { key: 'Escape' })
+        ).toBe(false)
+    })
+
+    it('leaves an Escape alone while the panel is closed', () => {
+        render(<ControlledMultiSelect />)
+
+        expect(fireEvent.keyDown(getTrigger(), { key: 'Escape' })).toBe(true)
+    })
+
     it('returns the focus to the trigger when Escape closes the panel', () => {
         render(<ControlledMultiSelect />)
         open()

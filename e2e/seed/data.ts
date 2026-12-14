@@ -14,13 +14,22 @@ export type SeedAttachment =
       }
     | { kind: 'pdf'; name: string; type: 'autre' }
 
+export type SeedApprovisionnement = {
+    /** Code_ressource_Approbiom of Meta_Ressource. */
+    ressource: string
+    departement: string
+    tonnage: number
+}
+
 export type SeedPlan = {
+    /** Plans of the same name share one installation. */
     installation: string
     communeInsee: string
     typeDePlan: 'création' | 'modification'
     statut: 'projet' | 'en fonctionnement'
     appelAProjet: { nomRaccourci: string; annee: number } | null
     attachments: SeedAttachment[]
+    approvisionnements?: SeedApprovisionnement[]
 }
 
 export const ENTREPRISES = [
@@ -116,5 +125,31 @@ export const PLANS: SeedPlan[] = [
         statut: 'projet',
         appelAProjet: null,
         attachments: [],
+    },
+    // For the home page map: two installations in Valbois's commune, and two
+    // plans for the second one, each with its own provenances. Not in
+    // « projet », so Concurrence, which opens on it, leaves them out.
+    {
+        installation: 'Chaufferie de la Piscine de Valbois',
+        communeInsee: '19272',
+        typeDePlan: 'création',
+        statut: 'en fonctionnement',
+        appelAProjet: null,
+        attachments: [],
+        approvisionnements: [
+            { ressource: '1A-PFA', departement: '23', tonnage: 400 },
+        ],
+    },
+    {
+        installation: 'Chaufferie de la Piscine de Valbois',
+        communeInsee: '19272',
+        typeDePlan: 'modification',
+        statut: 'en fonctionnement',
+        appelAProjet: null,
+        attachments: [],
+        approvisionnements: [
+            { ressource: '1A-PFA', departement: '19', tonnage: 600 },
+            { ressource: '1A-PFA', departement: '87', tonnage: 200 },
+        ],
     },
 ]

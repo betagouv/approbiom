@@ -3,9 +3,11 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import L from 'leaflet'
 import {
     AccessDeniedError,
     DataSourceUnavailableError,
@@ -159,6 +161,73 @@ function withInstallations(
     }
 }
 
+/** One row of plaquettes per entry, from the département given. */
+function approvisionnementsFrom(
+    ...entries: [plan: Plan, codeDepartement: string][]
+): AccueilPorts['approvisionnements'] {
+    return {
+        ...fakePorts().approvisionnements,
+        list: rows(
+            entries.map(([plan, code], index) => ({
+                id: index + 1,
+                planDApprovisionnement: plan.id,
+                ressource: 'PF',
+                provenance: { source: DEPARTEMENT_FRANCAIS, code },
+                tonnageTotal: 100,
+            }))
+        ),
+    }
+}
+
+/** A square around Limoges, standing in for whatever the référentiel holds. */
+const contour = [
+    [
+        { latitude: 45.8, longitude: 1.2 },
+        { latitude: 45.8, longitude: 1.3 },
+        { latitude: 45.9, longitude: 1.3 },
+        { latitude: 45.9, longitude: 1.2 },
+    ],
+]
+
+const mapPins = (container: HTMLElement) =>
+    [
+        ...container.querySelectorAll<HTMLImageElement>(
+            '.leaflet-marker-pane img'
+        ),
+    ].map(({ alt }) => alt)
+
+/** Overlay pane only: the attribution control draws SVG paths of its own. */
+const mapZones = (container: HTMLElement) =>
+    container.querySelectorAll('.leaflet-overlay-pane path')
+
+/** Drawn in DSFR's pink-tuile-main-556. */
+const pinkZones = (container: HTMLElement) =>
+    [...mapZones(container)].filter(
+        (path) => path.getAttribute('fill') === '#ce614a'
+    )
+
+const findMap = async () => {
+    const map = await screen.findByRole('region', {
+        name: 'Carte des plans affichés',
+    })
+    // Leaflet is built in an effect, after the section is committed. Or
+    // nothing to place: an alert says so.
+    await waitFor(() =>
+        expect(
+            map.querySelector('.leaflet-container, .fr-alert')
+        ).not.toBeNull()
+    )
+    return map
+}
+
+const search = (text: string) => {
+    fireEvent.change(
+        screen.getByRole('combobox', { name: 'Rechercher un plan' }),
+        { target: { value: text } }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+}
+
 const openPlan = async () =>
     fireEvent.click(
         await screen.findByRole('button', { name: /^Voir le plan/ })
@@ -166,6 +235,7 @@ const openPlan = async () =>
 
 afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
 })
 
 describe('App', () => {
@@ -497,6 +567,39 @@ describe('App', () => {
         expect(screen.queryByText('Chaufferie des Prés')).toBeNull()
     })
 
+    it.each([
+        'Usage principal',
+        'Département de situation',
+        'Appel à projet',
+        'Fournisseurs',
+        'CRB instructeur',
+    ])('offers a search in the %s filter', async (filter) => {
+        render(<App {...fakePorts()} />)
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: new RegExp(`^${filter}`),
+            })
+        )
+
+        expect(
+            screen.getByRole('searchbox', { name: `Rechercher dans ${filter}` })
+        ).toBeDefined()
+    })
+
+    it('offers no search in the Statut filter, short enough to scan', async () => {
+        render(<App {...fakePorts()} />)
+
+        const trigger = await screen.findByRole('button', { name: /^Statut/ })
+        fireEvent.click(trigger)
+
+        const panel = document.getElementById(
+            trigger.getAttribute('aria-controls') ?? ''
+        )
+        expect(panel).not.toBeNull()
+        expect(within(panel!).queryByRole('searchbox')).toBeNull()
+    })
+
     it('opens the plan on the chronologies of its instructions', async () => {
         render(
             <App
@@ -656,5 +759,791 @@ describe('App', () => {
 
         expect(await screen.findByText('plan-saint-junien.xlsx')).toBeDefined()
         expect(listByPlan).toHaveBeenCalledWith(saintJunien.id)
+    })
+
+    describe('the map', () => {
+        const limoges: Plan = { ...saintJunien, id: 2, nom: 'RC Limoges' }
+
+        const getCommuneNom = (code: string) =>
+            ({ '87154': 'Saint-Junien', '87085': 'Limoges' })[code]
+
+        it('pins the commune of each shown installation, named after it', async () => {
+            const { container } = render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations(
+                            [saintJunien, 'Chaufferie du Moulin', '87154'],
+                            [limoges, 'Chaufferie des Prés', '87085']
+                        ),
+                        getCommuneNom,
+                    })}
+                />
+            )
+
+            await findMap()
+
+            expect(mapPins(container)).toEqual([
+                'Saint-Junien (87154) : Chaufferie du Moulin',
+                'Limoges (87085) : Chaufferie des Prés',
+            ])
+        })
+
+        it('explains the pins and the tonnage scale in a legend', async () => {
+            render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations([
+                            saintJunien,
+                            'Chaufferie du Moulin',
+                        ]),
+                        approvisionnements: approvisionnementsFrom(
+                            [saintJunien, '87'],
+                            [saintJunien, '87'],
+                            [saintJunien, '23']
+                        ),
+                        getDepartementContour: () => contour,
+                    })}
+                />
+            )
+
+            await findMap()
+
+            const legend = within(screen.getByRole('list', { name: 'Légende' }))
+            expect(legend.getByText("Commune de l'installation")).toBeDefined()
+            expect(
+                legend.getByText('Provenance(s), selon le tonnage')
+            ).toBeDefined()
+            // The heaviest provenance: the Haute-Vienne's two 100 t.
+            expect(legend.getByText('0 t')).toBeDefined()
+            expect(legend.getByText('200 t')).toBeDefined()
+            expect(
+                legend.getByText('Provenance(s) du plan sélectionné ou survolé')
+            ).toBeDefined()
+        })
+
+        it('shades the provenances by tonnage', async () => {
+            const { container } = render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations([
+                            saintJunien,
+                            'Chaufferie du Moulin',
+                        ]),
+                        approvisionnements: approvisionnementsFrom(
+                            [saintJunien, '87'],
+                            [saintJunien, '87'],
+                            [saintJunien, '23']
+                        ),
+                        getDepartementContour: () => contour,
+                    })}
+                />
+            )
+
+            await findMap()
+
+            const [haute, creuse] = [...mapZones(container)].map((path) =>
+                Number(path.getAttribute('fill-opacity'))
+            )
+            expect(creuse).toBeLessThan(haute)
+        })
+
+        it('puts the installations of one commune under one pin', async () => {
+            const { container } = render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations(
+                            [saintJunien, 'Chaufferie du Moulin', '87154'],
+                            [limoges, 'Chaufferie des Prés', '87154']
+                        ),
+                        getCommuneNom,
+                    })}
+                />
+            )
+
+            await findMap()
+
+            expect(mapPins(container)).toEqual([
+                'Saint-Junien (87154) : Chaufferie du Moulin, Chaufferie des Prés',
+            ])
+        })
+
+        it('colours the départements the shown plans draw from', async () => {
+            const getDepartementContour = vi.fn(() => contour)
+            const { container } = render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations(
+                            [saintJunien, 'Chaufferie du Moulin'],
+                            [limoges, 'Chaufferie des Prés']
+                        ),
+                        approvisionnements: approvisionnementsFrom(
+                            [saintJunien, '87'],
+                            [limoges, '23'],
+                            [limoges, '87']
+                        ),
+                        getDepartementContour,
+                    })}
+                />
+            )
+
+            await findMap()
+
+            expect(mapZones(container)).toHaveLength(2)
+        })
+
+        describe('a clicked pin', () => {
+            // jsdom lays nothing out: each row 40px high, one under the other.
+            const ROW_HEIGHT = 40
+            const scrollTo = vi.fn()
+            const scrollIntoView = vi.fn()
+
+            beforeEach(() => {
+                scrollTo.mockClear()
+                scrollIntoView.mockClear()
+                HTMLElement.prototype.scrollTo = scrollTo
+                HTMLElement.prototype.scrollIntoView = scrollIntoView
+                // A table taller than its container, as on a wide screen.
+                vi.spyOn(
+                    Element.prototype,
+                    'scrollHeight',
+                    'get'
+                ).mockReturnValue(1000)
+                vi.spyOn(
+                    HTMLElement.prototype,
+                    'getBoundingClientRect'
+                ).mockImplementation(function (this: HTMLElement) {
+                    const top =
+                        this instanceof HTMLTableRowElement
+                            ? this.sectionRowIndex * ROW_HEIGHT
+                            : 0
+                    return DOMRect.fromRect({ y: top, height: ROW_HEIGHT })
+                })
+            })
+
+            afterEach(() => {
+                delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo
+                delete (HTMLElement.prototype as Partial<HTMLElement>)
+                    .scrollIntoView
+                vi.restoreAllMocks()
+            })
+
+            // Centred in a container of no height.
+            const scrolledRow = () => {
+                const { top } = scrollTo.mock.lastCall?.[0] as { top: number }
+                return document.querySelectorAll('tbody tr')[
+                    (top - ROW_HEIGHT / 2) / ROW_HEIGHT
+                ]?.textContent
+            }
+
+            it('scrolls the table to the installation of its commune', async () => {
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            getCommuneNom,
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(
+                    within(container).getByAltText(
+                        'Limoges (87085) : Chaufferie des Prés'
+                    )
+                )
+
+                expect(scrollTo).toHaveBeenCalledTimes(1)
+                expect(
+                    (scrollTo.mock.contexts[0] as Element).className
+                ).toContain('fr-table__container')
+                expect(scrolledRow()).toContain('Chaufferie des Prés')
+            })
+
+            it('scrolls to the first row of its commune, in the table’s order', async () => {
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87154']
+                            ),
+                            getCommuneNom,
+                        })}
+                    />
+                )
+                await findMap()
+                // By name: « des Prés » comes before « du Moulin ».
+                fireEvent.click(
+                    within(
+                        screen.getByRole('columnheader', {
+                            name: /Nom de l’installation/,
+                        })
+                    ).getByRole('button', { name: 'Trier' })
+                )
+
+                fireEvent.click(within(container).getByAltText(/^Saint-Junien/))
+
+                expect(scrolledRow()).toContain('Chaufferie des Prés')
+            })
+
+            it('scrolls the page to the row when the table does not scroll', async () => {
+                // Stacked on a narrow screen: the table grows with its rows.
+                vi.spyOn(
+                    Element.prototype,
+                    'scrollHeight',
+                    'get'
+                ).mockReturnValue(0)
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            getCommuneNom,
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(
+                    within(container).getByAltText(
+                        'Limoges (87085) : Chaufferie des Prés'
+                    )
+                )
+
+                expect(scrollTo).not.toHaveBeenCalled()
+                expect(scrollIntoView).toHaveBeenCalledTimes(1)
+                expect(
+                    (scrollIntoView.mock.contexts[0] as Element).textContent
+                ).toContain('Chaufferie des Prés')
+            })
+        })
+
+        describe('selecting and hovering a plan or a pin', () => {
+            const getDepartementContour = () => contour
+
+            // Two plans at Saint-Junien, each from its own département.
+            const sharingACommune = () =>
+                fakePorts({
+                    ...withInstallations(
+                        [saintJunien, 'Chaufferie du Moulin', '87154'],
+                        [limoges, 'Chaufferie des Prés', '87154']
+                    ),
+                    approvisionnements: approvisionnementsFrom(
+                        [saintJunien, '87'],
+                        [limoges, '23']
+                    ),
+                    getCommuneNom,
+                    getDepartementContour,
+                })
+
+            const pin = (container: HTMLElement) =>
+                within(container).getByAltText(/^Saint-Junien/)
+            const rowRadio = (nom: string) =>
+                screen.getByRole<HTMLInputElement>('radio', {
+                    name: `Sélectionner le plan ${nom}`,
+                })
+            const row = (installation: string) =>
+                screen.getByText(installation).closest('tr') as HTMLElement
+
+            beforeEach(() => {
+                // jsdom has neither, which a pin click calls.
+                HTMLElement.prototype.scrollTo = vi.fn()
+                HTMLElement.prototype.scrollIntoView = vi.fn()
+            })
+
+            afterEach(() => {
+                delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo
+                delete (HTMLElement.prototype as Partial<HTMLElement>)
+                    .scrollIntoView
+            })
+
+            it('draws in pink the provenances of every plan of a clicked pin', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(pin(container))
+
+                expect(pinkZones(container)).toHaveLength(2)
+                expect(rowRadio('RC Saint Junien').checked).toBe(false)
+            })
+
+            it('draws them back in blue on a second click on the pin', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(pin(container))
+                fireEvent.click(pin(container))
+
+                expect(pinkZones(container)).toHaveLength(0)
+                expect(mapZones(container)).toHaveLength(2)
+            })
+
+            it('draws in pink the provenances of the one plan checked in the table', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                expect(rowRadio('RC Limoges').checked).toBe(true)
+                expect(pinkZones(container)).toHaveLength(1)
+                // Pressing it would pick its commune, not release the plan.
+                expect(pin(container).getAttribute('aria-pressed')).toBe(
+                    'false'
+                )
+            })
+
+            it('presses the pin clicked, and releases it on a second click', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(pin(container))
+                expect(pin(container).getAttribute('aria-pressed')).toBe('true')
+
+                fireEvent.click(pin(container))
+                expect(pin(container).getAttribute('aria-pressed')).toBe(
+                    'false'
+                )
+            })
+
+            it('leaves the pin of a selected plan at its size, in pink', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                expect(pin(container).style.width).toBe('25px')
+                expect(pin(container).getAttribute('src')).toContain(
+                    encodeURIComponent('#ce614a')
+                )
+            })
+
+            it('announces the provenances of the selection to screen readers', async () => {
+                render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                expect(screen.getByRole('status').textContent).toBe(
+                    'Provenance(s) du plan RC Limoges : 23 : 100 t.'
+                )
+                expect(screen.getByRole('status').className).toBe('fr-sr-only')
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                expect(screen.getByRole('status').textContent).toBe('')
+            })
+
+            it('says on screen when a selected plan has no provenance', async () => {
+                render(
+                    <App
+                        {...fakePorts({
+                            ...sharingACommune(),
+                            approvisionnements: approvisionnementsFrom([
+                                saintJunien,
+                                '87',
+                            ]),
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                const status = screen.getByRole('status')
+                expect(status.textContent).toBe(
+                    'Aucun approvisionnement n’a été défini pour ce plan.'
+                )
+                // The map cannot show an absence: said on screen too.
+                expect(status.className).toBe('shared-plans-map__status')
+            })
+
+            it('shows on screen the provenances of a plan the map cannot draw', async () => {
+                render(
+                    <App
+                        {...fakePorts({
+                            ...sharingACommune(),
+                            approvisionnements: approvisionnementsFrom([
+                                limoges,
+                                '',
+                            ]),
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                const status = screen.getByRole('status')
+                expect(status.textContent).toBe(
+                    'Provenance(s) du plan RC Limoges : Provenance non renseignée : 100 t.'
+                )
+                expect(status.className).toBe('shared-plans-map__status')
+            })
+
+            it('says on screen when the plans of a clicked pin have no provenance', async () => {
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87154']
+                            ),
+                            getCommuneNom,
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(pin(container))
+
+                expect(screen.getByRole('status').textContent).toBe(
+                    'Aucun approvisionnement n’a été défini pour ces plans.'
+                )
+            })
+
+            it('shows the selection again when a search takes the hovered row away', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.mouseEnter(row('Chaufferie du Moulin'))
+
+                search('Limoges')
+
+                expect(screen.queryByText('Chaufferie du Moulin')).toBeNull()
+                expect(pinkZones(container)).toHaveLength(1)
+            })
+
+            it('announces the provenances of all the plans of a clicked pin', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(pin(container))
+
+                expect(screen.getByRole('status').textContent).toBe(
+                    'Provenance(s) des 2 plans de Saint-Junien (87154) : 23 : 100 t, 87 : 100 t.'
+                )
+            })
+
+            it('lists the provenances of every plan shown, for screen readers', async () => {
+                render(<App {...sharingACommune()} />)
+                await findMap()
+
+                expect(
+                    screen.getByText(
+                        'Provenance(s) des plans affichés : 23 : 100 t, 87 : 100 t.'
+                    ).className
+                ).toBe('fr-sr-only')
+            })
+
+            it('keeps the rows of a clicked pin tinted', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(pin(container))
+
+                expect(
+                    container.querySelectorAll(
+                        '.shared-data-table__row--highlighted'
+                    )
+                ).toHaveLength(2)
+            })
+
+            it('keeps the selection when Escape closes a hovered pin’s label', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.mouseOver(pin(container))
+
+                fireEvent.keyDown(document.body, { key: 'Escape' })
+                expect(screen.getByRole('status').textContent).not.toBe('')
+
+                fireEvent.keyDown(document.body, { key: 'Escape' })
+                expect(screen.getByRole('status').textContent).toBe('')
+            })
+
+            it('keeps the selection when Escape clears the search field', async () => {
+                render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                fireEvent.keyDown(
+                    screen.getByRole('combobox', {
+                        name: 'Rechercher un plan',
+                    }),
+                    { key: 'Escape' }
+                )
+
+                expect(screen.getByRole('status').textContent).not.toBe('')
+            })
+
+            it('selects the plan on a click anywhere on its row', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(screen.getByText('Chaufferie des Prés'))
+
+                expect(rowRadio('RC Limoges').checked).toBe(true)
+                expect(pinkZones(container)).toHaveLength(1)
+            })
+
+            it('selects one plan at a time', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.click(rowRadio('RC Saint Junien'))
+
+                expect(rowRadio('RC Limoges').checked).toBe(false)
+                expect(pinkZones(container)).toHaveLength(1)
+            })
+
+            it('unselects the plan when its row is clicked again', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                expect(pinkZones(container)).toHaveLength(0)
+            })
+
+            it('unchecks the row when a pin is clicked', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.click(pin(container))
+
+                expect(rowRadio('RC Limoges').checked).toBe(false)
+                expect(pinkZones(container)).toHaveLength(2)
+            })
+
+            it('frames the map on the communes, not on the provenances', async () => {
+                const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+                render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            approvisionnements: approvisionnementsFrom([
+                                limoges,
+                                '2A',
+                            ]),
+                            // Around Corsica, far from both communes.
+                            getDepartementContour: () => [
+                                [
+                                    { latitude: 41.5, longitude: 8.6 },
+                                    { latitude: 43, longitude: 9.5 },
+                                ],
+                            ],
+                            getCommuneCenterPosition: (code) =>
+                                code === '87085'
+                                    ? { latitude: 45.83, longitude: 1.26 }
+                                    : { latitude: 45.88, longitude: 0.9 },
+                        })}
+                    />
+                )
+                await findMap()
+
+                const frame = fitBounds.mock.lastCall?.[0] as L.LatLngBounds
+                expect(frame.contains([45.83, 1.26])).toBe(true)
+                expect(frame.contains([45.88, 0.9])).toBe(true)
+                expect(frame.contains([42, 9])).toBe(false)
+            })
+
+            it('centres the map on the pin of a checked row, its provenances in view', async () => {
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            approvisionnements: approvisionnementsFrom([
+                                limoges,
+                                '87',
+                            ]),
+                            getDepartementContour: () => contour,
+                            getCommuneCenterPosition: (code) =>
+                                code === '87085'
+                                    ? { latitude: 45.83, longitude: 1.26 }
+                                    : { latitude: 45.88, longitude: 0.9 },
+                        })}
+                    />
+                )
+                await findMap()
+                const setView = vi.spyOn(L.Map.prototype, 'setView')
+                const getBoundsZoom = vi.spyOn(L.Map.prototype, 'getBoundsZoom')
+
+                fireEvent.click(screen.getByText('Chaufferie des Prés'))
+
+                expect(
+                    L.latLng(setView.mock.lastCall?.[0] as L.LatLngExpression)
+                ).toEqual(L.latLng(45.83, 1.26))
+                const frame = getBoundsZoom.mock.lastCall?.[0] as L.LatLngBounds
+                expect(frame.pad(0.01).contains([45.9, 1.3])).toBe(true)
+                expect(mapPins(container)).toHaveLength(2)
+                setView.mockRestore()
+                getBoundsZoom.mockRestore()
+            })
+
+            it('unselects on Escape', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                fireEvent.keyDown(document.body, { key: 'Escape' })
+
+                expect(pinkZones(container)).toHaveLength(0)
+            })
+
+            it('keeps the selection when Escape only closes a filter', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+                fireEvent.click(screen.getByRole('button', { name: /Statut/ }))
+
+                fireEvent.keyDown(screen.getAllByRole('checkbox')[0], {
+                    key: 'Escape',
+                })
+
+                expect(pinkZones(container)).toHaveLength(1)
+            })
+
+            it('unselects for good a plan the search hides', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                search('Saint')
+                search('')
+
+                expect(mapZones(container)).toHaveLength(2)
+                expect(pinkZones(container)).toHaveLength(0)
+            })
+
+            it('draws in pink the provenances of a hovered row while it lasts', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.mouseEnter(row('Chaufferie des Prés'))
+                expect(pinkZones(container)).toHaveLength(1)
+
+                fireEvent.mouseLeave(row('Chaufferie des Prés'))
+                expect(pinkZones(container)).toHaveLength(0)
+            })
+
+            it('draws in pink the provenances of a focused pin while it lasts', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+
+                fireEvent.focus(pin(container))
+                expect(pinkZones(container)).toHaveLength(2)
+
+                fireEvent.blur(pin(container))
+                expect(pinkZones(container)).toHaveLength(0)
+            })
+
+            it('tints the rows of a hovered pin, and a hovered row', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                const tinted = () =>
+                    container.querySelectorAll(
+                        '.shared-data-table__row--highlighted'
+                    ).length
+
+                fireEvent.focus(pin(container))
+                expect(tinted()).toBe(2)
+                fireEvent.blur(pin(container))
+
+                fireEvent.mouseEnter(row('Chaufferie des Prés'))
+                expect(tinted()).toBe(1)
+                fireEvent.mouseLeave(row('Chaufferie des Prés'))
+                expect(tinted()).toBe(0)
+            })
+
+            it('turns the pin of a hovered row pink and enlarges it, its label hidden', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                const isPink = () =>
+                    pin(container)
+                        .getAttribute('src')
+                        ?.includes(encodeURIComponent('#ce614a'))
+
+                fireEvent.mouseEnter(row('Chaufferie des Prés'))
+                expect(isPink()).toBe(true)
+                expect(pin(container).style.width).toBe('35px')
+                expect(document.querySelector('.map__label')).toBeNull()
+
+                fireEvent.mouseLeave(row('Chaufferie des Prés'))
+                expect(isPink()).toBe(false)
+                expect(pin(container).style.width).toBe('25px')
+            })
+
+            it('comes back to the selection when the hover ends', async () => {
+                const { container } = render(<App {...sharingACommune()} />)
+                await findMap()
+                fireEvent.click(rowRadio('RC Limoges'))
+
+                fireEvent.focus(pin(container))
+                expect(pinkZones(container)).toHaveLength(2)
+
+                fireEvent.blur(pin(container))
+                expect(pinkZones(container)).toHaveLength(1)
+            })
+        })
+
+        it('is taken down while a plan is open, and put back after', async () => {
+            render(
+                <App {...fakePorts({ plans: planPort(rows([saintJunien])) })} />
+            )
+            await findMap()
+
+            await openPlan()
+            expect(
+                screen.queryByRole('region', {
+                    name: 'Carte des plans affichés',
+                })
+            ).toBeNull()
+
+            fireEvent.click(screen.getByRole('button', { name: 'Accueil' }))
+            expect(await findMap()).toBeDefined()
+        })
+
+        it('shows only the plans the table shows, once searched', async () => {
+            const getDepartementContour = vi.fn(() => contour)
+            const { container } = render(
+                <App
+                    {...fakePorts({
+                        ...withInstallations(
+                            [saintJunien, 'Chaufferie du Moulin', '87154'],
+                            [limoges, 'Chaufferie des Prés', '87085']
+                        ),
+                        approvisionnements: approvisionnementsFrom(
+                            [saintJunien, '87'],
+                            [limoges, '23']
+                        ),
+                        getCommuneNom,
+                        getDepartementContour,
+                    })}
+                />
+            )
+            await findMap()
+
+            search('Saint')
+
+            expect(mapPins(container)).toEqual([
+                'Saint-Junien (87154) : Chaufferie du Moulin',
+            ])
+            expect(mapZones(container)).toHaveLength(1)
+            expect(getDepartementContour).toHaveBeenLastCalledWith('87')
+        })
     })
 })
