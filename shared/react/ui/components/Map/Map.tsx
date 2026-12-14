@@ -49,6 +49,8 @@ export type MapProps = {
     zoom?: number
     /** Takes precedence over `center` and `zoom`. */
     bounds?: LatLngBoundsExpression
+    /** With `bounds`: zoomed in no closer, however small they are. */
+    maxZoom?: number
     /** Centres on `center`, as close as shows `around` too, yet no closer than
      * a département, each time a new value comes. */
     focusOn?: Readonly<{
@@ -374,6 +376,7 @@ export default function Map({
     polygons,
     zoom = DEFAULT_ZOOM,
     bounds,
+    maxZoom,
     focusOn,
     keepPinsClearOf,
 }: MapProps) {
@@ -443,9 +446,9 @@ export default function Map({
         if (bounds === undefined) {
             map.setView(center, zoom)
         } else {
-            map.fitBounds(bounds)
+            map.fitBounds(bounds, { maxZoom })
         }
-    }, [bounds, center, zoom, focusOn])
+    }, [bounds, maxZoom, center, zoom, focusOn])
 
     useEffect(() => {
         const map = mapRef.current

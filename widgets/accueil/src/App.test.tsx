@@ -567,6 +567,78 @@ describe('App', () => {
         expect(screen.queryByText('Chaufferie des Prés')).toBeNull()
     })
 
+    it.each([
+        'Usage principal',
+        'Département de situation',
+        'Appel à projet',
+        'Fournisseurs',
+        'CRB instructeur',
+    ])('offers a search in the %s filter', async (filter) => {
+        render(<App {...fakePorts()} />)
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: new RegExp(`^${filter}`),
+            })
+        )
+
+        expect(
+            screen.getByRole('searchbox', { name: `Rechercher dans ${filter}` })
+        ).toBeDefined()
+    })
+
+    it('offers no search in the Statut filter, short enough to scan', async () => {
+        render(<App {...fakePorts()} />)
+
+        fireEvent.click(await screen.findByRole('button', { name: /^Statut/ }))
+
+        expect(
+            screen.queryByRole('searchbox', { name: 'Rechercher dans Statut' })
+        ).toBeNull()
+    })
+
+    it('narrows the options of a filter to those searched', async () => {
+        render(
+            <App
+                {...fakePorts({
+                    ...withInstallations(
+                        [saintJunien, 'Chaufferie du Moulin'],
+                        [{ ...saintJunien, id: 2 }, 'Chaufferie des Prés']
+                    ),
+                    demandesSubvention: { list: rows([demandeBciat]) },
+                    programmesAide: programmeAidePort(rows([bciat])),
+                    instructions: instructionPort(
+                        rows([
+                            nouvelleAquitaine,
+                            { ...nouvelleAquitaine, id: 2, crb: 2 },
+                        ])
+                    ),
+                    crbs: {
+                        list: rows([
+                            crbNouvelleAquitaine,
+                            { id: 2, name: 'Occitanie' },
+                        ]),
+                    },
+                })}
+            />
+        )
+
+        fireEvent.click(
+            await screen.findByRole('button', { name: /^CRB instructeur/ })
+        )
+        fireEvent.change(
+            screen.getByRole('searchbox', {
+                name: 'Rechercher dans CRB instructeur',
+            }),
+            { target: { value: 'occi' } }
+        )
+
+        expect(screen.getByRole('checkbox', { name: 'Occitanie' })).toBeDefined()
+        expect(
+            screen.queryByRole('checkbox', { name: 'Nouvelle Aquitaine' })
+        ).toBeNull()
+    })
+
     it('opens the plan on the chronologies of its instructions', async () => {
         render(
             <App
@@ -1288,6 +1360,41 @@ describe('App', () => {
 
                 expect(rowRadio('RC Limoges').checked).toBe(false)
                 expect(pinkZones(container)).toHaveLength(2)
+            })
+
+            it('frames the map on the communes, not on the provenances', async () => {
+                const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+                render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            approvisionnements: approvisionnementsFrom([
+                                limoges,
+                                '2A',
+                            ]),
+                            // Around Corsica, far from both communes.
+                            getDepartementContour: () => [
+                                [
+                                    { latitude: 41.5, longitude: 8.6 },
+                                    { latitude: 43, longitude: 9.5 },
+                                ],
+                            ],
+                            getCommuneCenterPosition: (code) =>
+                                code === '87085'
+                                    ? { latitude: 45.83, longitude: 1.26 }
+                                    : { latitude: 45.88, longitude: 0.9 },
+                        })}
+                    />
+                )
+                await findMap()
+
+                const frame = fitBounds.mock.lastCall?.[0] as L.LatLngBounds
+                expect(frame.contains([45.83, 1.26])).toBe(true)
+                expect(frame.contains([45.88, 0.9])).toBe(true)
+                expect(frame.contains([42, 9])).toBe(false)
             })
 
             it('centres the map on the pin of a checked row, its provenances in view', async () => {

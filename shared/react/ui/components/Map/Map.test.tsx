@@ -446,9 +446,17 @@ describe('Map framing', () => {
         expect(setView.mock.lastCall?.[0]).toEqual([45, 1])
 
         rerender(<Map center={position} bounds={other} />)
-        expect(fitBounds).toHaveBeenLastCalledWith(other)
+        expect(fitBounds.mock.lastCall?.[0]).toBe(other)
     })
 
+    it('zooms in no closer than maxZoom on bounds', () => {
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+        const bounds = L.latLngBounds([position, position])
+
+        render(<Map center={position} bounds={bounds} maxZoom={9} />)
+
+        expect(fitBounds).toHaveBeenLastCalledWith(bounds, { maxZoom: 9 })
+    })
     it('centres on each new focusOn, framing what is around in mirror', () => {
         const setView = vi.spyOn(L.Map.prototype, 'setView')
         const getBoundsZoom = vi.spyOn(L.Map.prototype, 'getBoundsZoom')

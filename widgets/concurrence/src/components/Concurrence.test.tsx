@@ -670,6 +670,19 @@ describe('Concurrence map selection', () => {
         expect(scrollIntoView).not.toHaveBeenCalled()
     })
 
+    it('frames the map on the commune of the plans, not on their provenances', () => {
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+
+        renderConcurrence()
+
+        // One commune, no closer than its département; the Allemagne left out.
+        const [frame, options] = fitBounds.mock.lastCall ?? []
+        const centre = (frame as L.LatLngBounds).getCenter()
+        expect(centre.lat).toBeCloseTo(45.88)
+        expect(centre.lng).toBeCloseTo(0.9)
+        expect(options).toEqual({ maxZoom: 9 })
+    })
+
     it('centres the map on the pin of a plan checked in the table', () => {
         const setView = vi.spyOn(L.Map.prototype, 'setView')
         renderConcurrence([saintJunien, limoges])

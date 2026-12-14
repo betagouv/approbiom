@@ -293,6 +293,7 @@ export default function PageAccueil({
                         options={usageOptions}
                         selectedValues={usages}
                         onSelectionChange={setUsages}
+                        searchable
                     />
                 </div>
 
@@ -302,6 +303,7 @@ export default function PageAccueil({
                         options={departementOptions}
                         selectedValues={departements}
                         onSelectionChange={setDepartements}
+                        searchable
                     />
                 </div>
 
@@ -311,6 +313,7 @@ export default function PageAccueil({
                         options={appelAProjetOptions}
                         selectedValues={appelsAProjet}
                         onSelectionChange={setAppelsAProjet}
+                        searchable
                     />
                 </div>
 
@@ -320,6 +323,7 @@ export default function PageAccueil({
                         options={fournisseurOptions}
                         selectedValues={fournisseurs}
                         onSelectionChange={setFournisseurs}
+                        searchable
                     />
                 </div>
 
@@ -329,6 +333,7 @@ export default function PageAccueil({
                         options={crbOptions}
                         selectedValues={crbs}
                         onSelectionChange={setCrbs}
+                        searchable
                     />
                 </div>
             </div>

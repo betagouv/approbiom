@@ -1,5 +1,12 @@
 import { useMemo } from 'react'
-import { latLng, latLngBounds, type LatLngTuple } from 'leaflet'
+import {
+    latLng,
+    latLngBounds,
+    Projection,
+    type LatLng,
+    type LatLngBounds,
+    type LatLngTuple,
+} from 'leaflet'
 import Alert from '@shared/react/ui/components/Alert'
 import Map from '@shared/react/ui/components/Map'
 import type { ReferentielGeoPort } from '@shared/core/application/ports/referentiel-geo'
@@ -34,6 +41,9 @@ export type ProvenanceMapProps = {
         codeCommune: Commune['codeInsee'] | null
         provenances: readonly string[]
     }>
+    /** Frames the communes' pins alone, centred on their barycentre, no
+     * closer than a département. Without a pin, frames the provenances. */
+    frameCommunes?: boolean
     /** What lies over the map, such as a legend: see Map. */
     keepPinsClearOf?: MapProps['keepPinsClearOf']
     /** Drawn in pink, above the others: département codes or country libellés. */
@@ -63,6 +73,12 @@ export const PROVENANCE_COLOR = '#000091'
 /** Past it, a provenance does not count in the zoom on a commune: Europe. */
 const FOCUS_MAX_DISTANCE_M = 1_500_000
 
+/** Communes framed alone: their département around them, at least. */
+const COMMUNES_MAX_ZOOM = 9
+/** Room around the pins of a frame on the communes, past the farthest: off
+ * the map's edges and the legend. */
+const COMMUNES_FRAME_MARGIN = 0.3
+
 /** DSFR's pink-tuile-main-556. */
 export const HIGHLIGHT_COLOR = '#ce614a'
 /** Thicker than Leaflet's 3, another cue than the colour. */
@@ -76,6 +92,42 @@ function span(ring: readonly LatLngTuple[]): number {
         Math.max(...latitudes) - Math.min(...latitudes),
         Math.max(...longitudes) - Math.min(...longitudes)
     )
+}
+
+/** Each point, moved out by the margin, and its mirror through their
+ * barycentre, in the map's own projection: a frame Leaflet centres on that
+ * barycentre. */
+function getFrameAroundBarycentre(
+    points: readonly LatLngTuple[],
+    margin: number
+): {
+    center: LatLng
+    bounds: LatLngBounds
+} {
+    const mean = (values: number[]) =>
+        values.reduce((sum, value) => sum + value, 0) / values.length
+    const center = latLng(
+        mean(points.map(([latitude]) => latitude)),
+        mean(points.map(([, longitude]) => longitude))
+    )
+    const projection = Projection.SphericalMercator
+    const middle = projection.project(center)
+
+    return {
+        center,
+        bounds: latLngBounds(
+            points.flatMap((point) => {
+                const outward = projection
+                    .project(latLng(point))
+                    .subtract(middle)
+                    .multiplyBy(1 + margin)
+                return [
+                    projection.unproject(middle.add(outward)),
+                    projection.unproject(middle.subtract(outward)),
+                ]
+            })
+        ),
+    }
 }
 
 function getFillOpacity(tonnage: number, heaviest: number): number {
@@ -117,6 +169,7 @@ export default function ProvenanceMap({
     getCommuneMarker,
     zoomOn,
     highlightedProvenances,
+    frameCommunes = false,
     keepPinsClearOf,
 }: ProvenanceMapProps) {
     // Unknown codes are skipped rather than thrown on.
@@ -190,6 +243,14 @@ export default function ProvenanceMap({
 
         if (polygons.length === 0 && positions.length === 0) return null
 
+        if (frameCommunes && positions.length > 0) {
+            const { center, bounds } = getFrameAroundBarycentre(
+                positions,
+                COMMUNES_FRAME_MARGIN
+            )
+            return { polygons, center, bounds, maxZoom: COMMUNES_MAX_ZOOM }
+        }
+
         if (framed.length === 0 && positions.length === 1) {
             return { polygons, center: positions[0], bounds: undefined }
         }
@@ -206,6 +267,7 @@ export default function ProvenanceMap({
         placedCommunes,
         getDepartementContour,
         getCountryContour,
+        frameCommunes,
     ])
 
     // Kept out of `view`: a highlight must not reframe the map.
@@ -285,6 +347,7 @@ export default function ProvenanceMap({
             <Map
                 center={view.center}
                 bounds={view.bounds}
+                maxZoom={view.maxZoom}
                 polygons={polygons}
                 markers={markers}
                 focusOn={focusOn}

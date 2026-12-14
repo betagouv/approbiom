@@ -252,6 +252,91 @@ describe('ProvenanceMap', () => {
         fitBounds.mockRestore()
     })
 
+    describe('frameCommunes', () => {
+        /** A square far from the communes: around Corsica. */
+        const farContour = [
+            [
+                { latitude: 41.5, longitude: 8.6 },
+                { latitude: 41.5, longitude: 9.5 },
+                { latitude: 43, longitude: 9.5 },
+                { latitude: 43, longitude: 8.6 },
+            ],
+        ]
+        const positions: Record<
+            string,
+            { latitude: number; longitude: number }
+        > = {
+            '33063': { latitude: 44.84, longitude: -0.58 },
+            '87085': { latitude: 45.83, longitude: 1.26 },
+            '19031': { latitude: 45.16, longitude: 1.53 },
+        }
+        const props = (communes: string[]): ProvenanceMapProps => ({
+            approvisionnements: drawnFrom('2A'),
+            communes,
+            ...contours(),
+            getCommuneCenterPosition: (code) => positions[code],
+            getDepartementContour: () => farContour,
+            frameCommunes: true,
+        })
+        /** Where Leaflet centres a frame: its middle, as projected. */
+        const centreOf = (bounds: L.LatLngBounds) => {
+            const projection = L.Projection.SphericalMercator
+            return projection.unproject(
+                projection
+                    .project(bounds.getSouthWest())
+                    .add(projection.project(bounds.getNorthEast()))
+                    .divideBy(2)
+            )
+        }
+
+        it('frames the communes alone, centred on their barycentre', () => {
+            const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+
+            render(<ProvenanceMap {...props(['33063', '87085', '19031'])} />)
+
+            const frame = fitBounds.mock.lastCall?.[0] as L.LatLngBounds
+            expect(centreOf(frame).lat).toBeCloseTo(45.277, 3)
+            expect(centreOf(frame).lng).toBeCloseTo(0.737, 3)
+            Object.values(positions).forEach(({ latitude, longitude }) => {
+                expect(frame.pad(0.01).contains([latitude, longitude])).toBe(
+                    true
+                )
+            })
+            expect(frame.contains([42, 9])).toBe(false)
+        })
+
+        it('leaves room around the pins farthest from the barycentre', () => {
+            const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+
+            render(<ProvenanceMap {...props(['33063', '87085'])} />)
+
+            // Bordeaux the westmost, Limoges the eastmost.
+            const frame = fitBounds.mock.lastCall?.[0] as L.LatLngBounds
+            expect(frame.getWest()).toBeLessThan(-0.58 - 0.1)
+            expect(frame.getEast()).toBeGreaterThan(1.26 + 0.1)
+        })
+
+        it('zooms in no closer than a département', () => {
+            const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+
+            render(<ProvenanceMap {...props(['87085'])} />)
+
+            const [frame, options] = fitBounds.mock.lastCall ?? []
+            expect(centreOf(frame as L.LatLngBounds).lat).toBeCloseTo(45.83)
+            expect(centreOf(frame as L.LatLngBounds).lng).toBeCloseTo(1.26)
+            expect(options).toEqual({ maxZoom: 9 })
+        })
+
+        it('frames the provenances without a pin', () => {
+            const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
+
+            render(<ProvenanceMap {...props([])} />)
+
+            const frame = fitBounds.mock.lastCall?.[0] as L.LatLngBounds
+            expect(frame.pad(0.01).contains([42, 9])).toBe(true)
+        })
+    })
+
     describe('zoomOn', () => {
         /** Where the map centres, and the frame it zooms to hold. */
         const zoomedOn = (

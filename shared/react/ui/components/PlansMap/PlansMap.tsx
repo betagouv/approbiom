@@ -276,6 +276,7 @@ export default function PlansMap<Id>({
                     getCommuneMarker={getCommuneMarker}
                     highlightedProvenances={highlightedProvenances}
                     zoomOn={zoomOn}
+                    frameCommunes
                     keepPinsClearOf={overlayRef}
                 />
                 <div className="shared-plans-map__overlay" ref={overlayRef}>
