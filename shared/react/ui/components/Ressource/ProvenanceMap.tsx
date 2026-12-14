@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { latLngBounds, type LatLngTuple } from 'leaflet'
+import { latLng, latLngBounds, type LatLngTuple } from 'leaflet'
 import Alert from '@shared/react/ui/components/Alert'
 import Map from '@shared/react/ui/components/Map'
 import type { ReferentielGeoPort } from '@shared/core/application/ports/referentiel-geo'
@@ -26,8 +26,18 @@ export type ProvenanceMapProps = {
     getCommuneMarker?: (
         codeCommune: Commune['codeInsee']
     ) => Omit<MapMarker, 'position'>
-    /** Pans to the commune, keeping the zoom, each time a new object comes. */
-    centerOn?: Readonly<{ codeCommune: Commune['codeInsee'] }>
+    /** Centres on the commune's pin, zoomed out enough to show these
+     * provenances, but those over 1,500 km away; again when the provenances
+     * drawn change. Without a commune, frames the provenances. While set, the
+     * map no longer frames all it draws. */
+    zoomOn?: Readonly<{
+        codeCommune: Commune['codeInsee'] | null
+        provenances: readonly string[]
+    }>
+    /** What lies over the map, such as a legend: see Map. */
+    keepPinsClearOf?: MapProps['keepPinsClearOf']
+    /** Drawn in pink, above the others: département codes or country libellés. */
+    highlightedProvenances?: readonly string[]
 }
 
 function toLatLng({
@@ -40,8 +50,23 @@ function toLatLng({
     return [latitude, longitude]
 }
 
-const MINIMUM_FILL_OPACITY = 0.15
-const MAXIMUM_FILL_OPACITY = 0.6
+/** The heavier a provenance, the darker: from the lightest, for none, to the
+ * darkest, for the heaviest shown. */
+export const LIGHTEST_FILL_OPACITY = 0.15
+export const DARKEST_FILL_OPACITY = 0.6
+
+/** Every provenance, on every map. DSFR's blue-france-sun-113: 15:1 on
+ * white (WCAG 1.4.11), 3.9:1 against the pink, so the two tell apart without
+ * their hue (WCAG 1.4.1). */
+export const PROVENANCE_COLOR = '#000091'
+
+/** Past it, a provenance does not count in the zoom on a commune: Europe. */
+const FOCUS_MAX_DISTANCE_M = 1_500_000
+
+/** DSFR's pink-tuile-main-556. */
+export const HIGHLIGHT_COLOR = '#ce614a'
+/** Thicker than Leaflet's 3, another cue than the colour. */
+export const HIGHLIGHT_WEIGHT = 5
 
 function span(ring: readonly LatLngTuple[]): number {
     const latitudes = ring.map(([latitude]) => latitude)
@@ -54,14 +79,33 @@ function span(ring: readonly LatLngTuple[]): number {
 }
 
 function getFillOpacity(tonnage: number, heaviest: number): number {
-    if (heaviest <= 0) return MINIMUM_FILL_OPACITY
+    if (heaviest <= 0) return LIGHTEST_FILL_OPACITY
 
     const share = Math.min(Math.max(tonnage / heaviest, 0), 1)
 
     return (
-        MINIMUM_FILL_OPACITY +
-        share * (MAXIMUM_FILL_OPACITY - MINIMUM_FILL_OPACITY)
+        LIGHTEST_FILL_OPACITY +
+        share * (DARKEST_FILL_OPACITY - LIGHTEST_FILL_OPACITY)
     )
+}
+
+/** Of each provenance, its approvisionnements' tonnages added up. */
+function getTonnageByProvenance(
+    approvisionnements: ProvenanceMapProps['approvisionnements']
+): globalThis.Map<string, number> {
+    const tonnages = new globalThis.Map<string, number>()
+    approvisionnements.forEach(({ provenance, tonnageTotal }) => {
+        const label = getProvenanceLabel(provenance)
+        tonnages.set(label, (tonnages.get(label) ?? 0) + tonnageTotal)
+    })
+    return tonnages
+}
+
+/** The tonnage drawn darkest: for a legend's scale. */
+export function getHeaviestTonnage(
+    approvisionnements: ProvenanceMapProps['approvisionnements']
+): number {
+    return Math.max(0, ...getTonnageByProvenance(approvisionnements).values())
 }
 
 export default function ProvenanceMap({
@@ -71,7 +115,9 @@ export default function ProvenanceMap({
     getDepartementContour,
     getCountryContour,
     getCommuneMarker,
-    centerOn,
+    zoomOn,
+    highlightedProvenances,
+    keepPinsClearOf,
 }: ProvenanceMapProps) {
     // Unknown codes are skipped rather than thrown on.
     const placedCommunes = useMemo(
@@ -96,13 +142,6 @@ export default function ProvenanceMap({
         [placedCommunes, getCommuneMarker]
     )
 
-    const panTo = useMemo(() => {
-        if (centerOn === undefined) return undefined
-
-        const position = getCommuneCenterPosition(centerOn.codeCommune)
-        return position === undefined ? undefined : toLatLng(position)
-    }, [centerOn, getCommuneCenterPosition])
-
     const view = useMemo(() => {
         const toRings = (
             contour: { latitude: number; longitude: number }[][]
@@ -123,38 +162,23 @@ export default function ProvenanceMap({
             )
         }
 
-        const getTonnageTotal = (provenance: Provenance): number =>
-            approvisionnements
-                .filter(
-                    ({ provenance: named }) =>
-                        getProvenanceLabel(named) ===
-                        getProvenanceLabel(provenance)
-                )
-                .reduce((total, { tonnageTotal }) => total + tonnageTotal, 0)
-
-        const provenances = [
-            ...new Set(
-                approvisionnements.map(({ provenance }) =>
-                    getProvenanceLabel(provenance)
-                )
-            ),
-        ].map(toProvenance)
-
-        const heaviest = Math.max(0, ...provenances.map(getTonnageTotal))
+        const tonnages = getTonnageByProvenance(approvisionnements)
+        const heaviest = Math.max(0, ...tonnages.values())
+        const provenances = [...tonnages.keys()].map(toProvenance)
 
         const polygons = provenances
             .map((provenance) => ({
+                label: getProvenanceLabel(provenance),
                 latlngs: getContour(provenance),
                 options: {
+                    color: PROVENANCE_COLOR,
                     fillOpacity: getFillOpacity(
-                        getTonnageTotal(provenance),
+                        tonnages.get(getProvenanceLabel(provenance)) ?? 0,
                         heaviest
                     ),
                 },
             }))
-            .filter(({ latlngs }) => latlngs.length > 0) satisfies NonNullable<
-            MapProps['polygons']
-        >
+            .filter(({ latlngs }) => latlngs.length > 0)
 
         const positions = placedCommunes.map(({ position }) => position)
 
@@ -184,6 +208,70 @@ export default function ProvenanceMap({
         getCountryContour,
     ])
 
+    // Kept out of `view`: a highlight must not reframe the map.
+    const drawn = view?.polygons
+    const polygons = useMemo(() => {
+        const highlighted = new Set(highlightedProvenances)
+        const plain: NonNullable<MapProps['polygons']> = []
+        const pink: NonNullable<MapProps['polygons']> = []
+
+        drawn?.forEach(({ label, latlngs, options }) => {
+            if (highlighted.has(label)) {
+                pink.push({
+                    latlngs,
+                    // Its tonnage's shade stays.
+                    options: {
+                        ...options,
+                        color: HIGHLIGHT_COLOR,
+                        weight: HIGHLIGHT_WEIGHT,
+                    },
+                })
+            } else {
+                plain.push({ latlngs, options })
+            }
+        })
+
+        // Pink last, so drawn above the outlines around.
+        return [...plain, ...pink]
+    }, [drawn, highlightedProvenances])
+
+    const focusOn = useMemo(() => {
+        if (zoomOn === undefined) return undefined
+
+        const wanted = new Set(zoomOn.provenances)
+        // Each area's widest ring, as for the frame: not its far islands.
+        const rings = (drawn ?? [])
+            .filter(({ label }) => wanted.has(label))
+            .map(({ latlngs }) =>
+                latlngs.reduce((widest, ring) =>
+                    span(ring) > span(widest) ? ring : widest
+                )
+            )
+        const position =
+            zoomOn.codeCommune === null
+                ? undefined
+                : getCommuneCenterPosition(zoomOn.codeCommune)
+
+        if (position === undefined) {
+            const points = rings.flat()
+            return points.length === 0
+                ? undefined
+                : { center: latLngBounds(points).getCenter(), around: points }
+        }
+
+        // Overseas or abroad, an area would zoom the map out to the world:
+        // it is left to the text.
+        const center = latLng(toLatLng(position))
+        const around = rings
+            .filter(
+                (ring) =>
+                    center.distanceTo(latLngBounds(ring).getCenter()) <=
+                    FOCUS_MAX_DISTANCE_M
+            )
+            .flat()
+        return { center, around }
+    }, [zoomOn, drawn, getCommuneCenterPosition])
+
     if (view === null) {
         return (
             <Alert severity="info">
@@ -197,9 +285,10 @@ export default function ProvenanceMap({
             <Map
                 center={view.center}
                 bounds={view.bounds}
-                polygons={view.polygons}
+                polygons={polygons}
                 markers={markers}
-                panTo={panTo}
+                focusOn={focusOn}
+                keepPinsClearOf={keepPinsClearOf}
             />
         </div>
     )

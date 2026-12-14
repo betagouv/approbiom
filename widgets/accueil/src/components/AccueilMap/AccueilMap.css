@@ -1,0 +1,16 @@
+.accueil__map {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    min-height: 0;
+
+    border: 1px solid var(--border-default-grey);
+}
+
+.accueil__map-title {
+    margin: 0;
+    padding: 1rem;
+
+    border-bottom: 1px solid var(--border-default-grey);
+}

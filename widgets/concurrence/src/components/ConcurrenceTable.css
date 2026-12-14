@@ -40,7 +40,8 @@
    plan a pin scrolls to. The height is measured by the component; 4.5rem
    until then. */
 .concurrence-table .concurrence-table__toggle,
-.concurrence-table .fr-table__content tbody tr.concurrence-table__plan > th {
+.concurrence-table .fr-table__content tbody input[type='radio'],
+.concurrence-table .fr-table__content tbody tr.concurrence-table__plan {
     scroll-margin-top: calc(
         var(--concurrence-table-header-height, 4.5rem) + 0.5rem
     );
@@ -64,12 +65,9 @@
     vertical-align: middle;
 }
 
-.concurrence-table
-    .fr-table__content
-    tbody
-    tr.concurrence-table__plan
-    > th:hover {
-    background-color: var(--background-alt-grey-hover);
+/* A click anywhere in a plan's rows selects it. */
+.concurrence-table .fr-table__content tbody tr {
+    cursor: pointer;
 }
 
 .concurrence-table__plan-header {
@@ -176,21 +174,8 @@
     outline-offset: -2px;
 }
 
-.concurrence-table__selection {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.concurrence-table__selection-count {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.5rem;
-}
-
-/* Same blue as the shared DataTable's selected rows. Last, to outrank the
-   grey of the plan and ressource rows at equal specificity. */
+/* Same blue as the shared DataTable's selected rows. After the grey of the
+   plan and ressource rows, to outrank it at equal specificity. */
 .concurrence-table
     .fr-table__content
     tbody.concurrence-table__plan-group--selected
@@ -199,12 +184,32 @@
     background-color: var(--background-contrast-blue-france);
 }
 
+/* As the shared DataTable's highlighted rows: a lighter blue than the
+   selection's, and a bar, for the blue alone barely shows (RGAA 3.1). */
 .concurrence-table
     .fr-table__content
-    tbody.concurrence-table__plan-group--selected
-    > tr.concurrence-table__plan
-    > th:hover {
-    background-color: var(--background-contrast-blue-france-hover);
+    tbody.concurrence-table__plan-group--highlighted
+    > tr
+    > :is(th, td) {
+    background-color: var(--background-alt-blue-france);
+}
+
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--highlighted
+    > tr
+    > :first-child {
+    box-shadow: inset 4px 0 0 var(--border-action-high-blue-france);
+}
+
+@media (forced-colors: active) {
+    .concurrence-table
+        .fr-table__content
+        tbody.concurrence-table__plan-group--highlighted
+        > tr
+        > :first-child {
+        border-left: 4px solid Highlight;
+    }
 }
 
 /* The corner cell sticks both ways: above the other headers, which slide
@@ -217,11 +222,4 @@
    outline would only draw a 2px strip. The blue background marks the row. */
 .concurrence-table .fr-table__content tbody tr[aria-selected='true']::after {
     content: none;
-}
-
-/* DSFR hides these labels by shrinking them to no width. With
-   `fr-table--multiline` they then wrap after every word, and each hidden word
-   added a line to the row's height. */
-.concurrence-table .fr-table__content .fr-cell--fixed .fr-label {
-    white-space: nowrap;
 }

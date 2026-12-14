@@ -34,33 +34,78 @@ async function findCommuneId(
     return commune.id
 }
 
-async function ensureEmpty(api: GristApi, docId: string): Promise<void> {
-    const plans = await fetchRecords(api, docId, 'Plan_d_approvisionnement')
-    if (plans.length > 0) {
-        throw new Error(
-            `${TEMPLATE_PATH} already has plans: seed a freshly exported template.`
-        )
+async function findId(
+    api: GristApi,
+    docId: string,
+    table: string,
+    column: string,
+    value: string
+): Promise<number> {
+    const [record] = await fetchRecords(api, docId, table, {
+        [column]: [value],
+    })
+    if (!record) {
+        throw new Error(`${value} not found in ${table}.${column}.`)
     }
+    return record.id
 }
 
+/** Adds only what the template lacks, so a seeded template takes new seeds. */
 async function seed(api: GristApi, docId: string): Promise<void> {
-    await addRecords(
-        api,
-        docId,
-        'Entreprise',
-        ENTREPRISES.map(({ siret, denomination }) => ({
-            Siret: siret,
-            Denomination: denomination,
-        }))
+    const sirets = new Set(
+        (await fetchRecords(api, docId, 'Entreprise')).map(
+            ({ fields }) => fields.Siret
+        )
     )
+    const entreprises = ENTREPRISES.filter(({ siret }) => !sirets.has(siret))
+    if (entreprises.length > 0) {
+        await addRecords(
+            api,
+            docId,
+            'Entreprise',
+            entreprises.map(({ siret, denomination }) => ({
+                Siret: siret,
+                Denomination: denomination,
+            }))
+        )
+    }
 
-    for (const plan of PLANS) {
-        const [installationId] = await addRecords(api, docId, 'Installation', [
-            {
-                Nom: plan.installation,
-                Commune: await findCommuneId(api, docId, plan.communeInsee),
-            },
-        ])
+    // Those already there are seeded with all their plans.
+    const seeded = new Set(
+        (await fetchRecords(api, docId, 'Installation')).map(
+            ({ fields }) => fields.Nom
+        )
+    )
+    const skipped = new Set(
+        PLANS.map(({ installation }) => installation).filter((installation) =>
+            seeded.has(installation)
+        )
+    )
+    if (skipped.size > 0) {
+        console.warn(
+            `Already seeded, plans left as they are: ${[...skipped].join(', ')}`
+        )
+    }
+    const installationIds = new Map<string, number>()
+
+    for (const plan of PLANS.filter(
+        ({ installation }) => !seeded.has(installation)
+    )) {
+        const installationId =
+            installationIds.get(plan.installation) ??
+            (
+                await addRecords(api, docId, 'Installation', [
+                    {
+                        Nom: plan.installation,
+                        Commune: await findCommuneId(
+                            api,
+                            docId,
+                            plan.communeInsee
+                        ),
+                    },
+                ])
+            )[0]
+        installationIds.set(plan.installation, installationId)
         const [planId] = await addRecords(
             api,
             docId,
@@ -85,6 +130,30 @@ async function seed(api: GristApi, docId: string): Promise<void> {
                 {
                     Programme_d_aide: progAideId,
                     Plan_d_approvisionnement: planId,
+                },
+            ])
+        }
+
+        for (const approvisionnement of plan.approvisionnements ?? []) {
+            await addRecords(api, docId, 'Approvisionnement', [
+                {
+                    Plan_d_approvisionnement: planId,
+                    Ressource: await findId(
+                        api,
+                        docId,
+                        'Meta_Ressource',
+                        'Code_ressource_Approbiom',
+                        approvisionnement.ressource
+                    ),
+                    Departement_de_provenance: await findId(
+                        api,
+                        docId,
+                        'INSEE_Departement',
+                        'DEP',
+                        approvisionnement.departement
+                    ),
+                    Pays_de_provenance: 'France',
+                    Total_en_tMv_an_: approvisionnement.tonnage,
                 },
             ])
         }
@@ -122,7 +191,6 @@ async function main(): Promise<void> {
     const api = { request: context, baseURL: `${gristUrl}/o/docs` }
     const docId = await importDocument(api, TEMPLATE_PATH)
     try {
-        await ensureEmpty(api, docId)
         await seed(api, docId)
         writeFileSync(TEMPLATE_PATH, await downloadDocument(api, docId))
         console.log(`${TEMPLATE_PATH} seeded.`)

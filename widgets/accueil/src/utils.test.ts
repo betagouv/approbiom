@@ -5,6 +5,7 @@ import type {
     PlanDetail,
 } from '@shared/core/application/services/plan-detail'
 import {
+    getPlanLabel,
     getCommuneDeSituationLabel,
     getCrbOptions,
     getCrbsInstructeurs,
@@ -432,5 +433,19 @@ describe('getFilteredRows, by fournisseur', () => {
                 { fournisseurs: [holzwerk.key] }
             )
         ).toEqual([supplied])
+    })
+})
+
+describe('getPlanLabel', () => {
+    it('falls back on the installation, then the number', () => {
+        expect(
+            getPlanLabel({ id: 7, nom: 'RC Limoges', installationNom: 'Prés' })
+        ).toBe('RC Limoges')
+        expect(getPlanLabel({ id: 7, nom: '', installationNom: 'Prés' })).toBe(
+            'Prés'
+        )
+        expect(getPlanLabel({ id: 7, nom: '', installationNom: null })).toBe(
+            '7'
+        )
     })
 })

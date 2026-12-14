@@ -141,3 +141,22 @@ export async function uploadAttachment(
     const [attachmentId] = (await response.json()) as number[]
     return attachmentId
 }
+
+/** Those of the plans of this installation alone: the seed holds others. */
+export async function fetchApprovisionnementsOf(
+    api: GristApi,
+    docId: string,
+    installation: string
+): Promise<{ id: number; fields: RecordFields }[]> {
+    const [found] = await fetchRecords(api, docId, 'Installation', {
+        Nom: [installation],
+    })
+    if (!found) throw new Error(`No installation named ${installation}.`)
+
+    const plans = await fetchRecords(api, docId, 'Plan_d_approvisionnement', {
+        Installation: [found.id],
+    })
+    return fetchRecords(api, docId, 'Approvisionnement', {
+        Plan_d_approvisionnement: plans.map(({ id }) => id),
+    })
+}

@@ -1,0 +1,5 @@
+/* Its text is `fr-sr-only`: without in-flow content the label, on which DSFR
+   draws the radio, would be 0 high and the radio unseen. */
+.shared-selection-radio input[type='radio'] + label {
+    min-height: 1.5rem;
+}

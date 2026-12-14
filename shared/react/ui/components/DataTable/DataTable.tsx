@@ -4,6 +4,8 @@ import '@gouvfr/dsfr/dist/utility/icons/icons-arrows/icons-arrows.main.min.css'
 import './DataTable.css'
 import '@gouvfr/dsfr/dist/component/button/button.main.min.css'
 import { Fragment, useId, useMemo, useState } from 'react'
+import SelectionRadio from '@shared/react/ui/components/SelectionRadio'
+import { isRowPick, rowHoverHandlers } from '@shared/react/ui/row-pick'
 import type { DataTableProps, SortDirection } from './DataTable.types'
 
 /** Numbers compare as numbers, anything else with French collation. */
@@ -28,6 +30,11 @@ export default function DataTable<T>({
     selectedRows,
     onSelectionChange,
     selectionLabel,
+    selectionMode = 'multiple',
+    selectionHeader = 'Sélection',
+    selectOnRowClick = false,
+    onRowHover,
+    highlightedRows,
 }: DataTableProps<T>) {
     const id = useId()
     const titleId = `${id}-title`
@@ -74,13 +81,25 @@ export default function DataTable<T>({
     }, [rows, columns, sort])
 
     const selected = new Set(selectedRows)
+    const highlighted = new Set(highlightedRows)
     const isSelectable = onSelectionChange !== undefined
+    const isSingle = selectionMode === 'single'
     const columnCount = columns.length + (isSelectable ? 1 : 0)
     const allSelected =
         rows.length > 0 && rows.every((row) => selected.has(row))
     const someSelected = rows.some((row) => selected.has(row))
 
+    const rowLabel = (row: T, rowIndex: number) =>
+        selectionLabel
+            ? selectionLabel(row)
+            : `Sélectionner la ligne ${rowIndex + 1}`
+
     function toggleRow(row: T, checked: boolean) {
+        if (isSingle) {
+            onSelectionChange?.(checked ? [row] : [])
+            return
+        }
+
         const next = new Set(selected)
         if (checked) next.add(row)
         else next.delete(row)
@@ -153,7 +172,17 @@ export default function DataTable<T>({
                         >
                             <thead>
                                 <tr>
-                                    {isSelectable && (
+                                    {isSelectable && isSingle && (
+                                        <th
+                                            scope="col"
+                                            className="fr-cell--fixed"
+                                        >
+                                            <span className="fr-sr-only">
+                                                {selectionHeader}
+                                            </span>
+                                        </th>
+                                    )}
+                                    {isSelectable && !isSingle && (
                                         <th
                                             scope="col"
                                             className="fr-cell--fixed"
@@ -249,42 +278,95 @@ export default function DataTable<T>({
                                                         : undefined
                                                 }
                                                 className={
-                                                    isSelected
-                                                        ? 'shared-data-table__row--selected'
+                                                    [
+                                                        isSelected &&
+                                                            'shared-data-table__row--selected',
+                                                        isSelectable &&
+                                                            selectOnRowClick &&
+                                                            'shared-data-table__row--clickable',
+                                                        highlighted.has(row) &&
+                                                            'shared-data-table__row--highlighted',
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' ') || undefined
+                                                }
+                                                onClick={
+                                                    isSelectable &&
+                                                    selectOnRowClick
+                                                        ? (event) => {
+                                                              if (
+                                                                  isRowPick(
+                                                                      event
+                                                                  )
+                                                              )
+                                                                  toggleRow(
+                                                                      row,
+                                                                      !isSelected
+                                                                  )
+                                                          }
                                                         : undefined
                                                 }
+                                                {...rowHoverHandlers(
+                                                    onRowHover &&
+                                                        ((hovered) =>
+                                                            onRowHover(
+                                                                row,
+                                                                hovered
+                                                            ))
+                                                )}
                                             >
                                                 {isSelectable && (
                                                     <td className="fr-cell--fixed">
-                                                        <div className="fr-checkbox-group fr-checkbox-group--sm">
-                                                            <input
-                                                                type="checkbox"
+                                                        {isSingle ? (
+                                                            <SelectionRadio
                                                                 id={`${id}-${rowIndex}`}
+                                                                name={`${id}-selection`}
                                                                 checked={
                                                                     isSelected
                                                                 }
+                                                                label={rowLabel(
+                                                                    row,
+                                                                    rowIndex
+                                                                )}
                                                                 onChange={(
-                                                                    event
+                                                                    checked
                                                                 ) =>
                                                                     toggleRow(
                                                                         row,
-                                                                        event
-                                                                            .target
-                                                                            .checked
+                                                                        checked
                                                                     )
                                                                 }
                                                             />
-                                                            <label
-                                                                className="fr-label"
-                                                                htmlFor={`${id}-${rowIndex}`}
-                                                            >
-                                                                {selectionLabel
-                                                                    ? selectionLabel(
-                                                                          row
-                                                                      )
-                                                                    : `Sélectionner la ligne ${rowIndex + 1}`}
-                                                            </label>
-                                                        </div>
+                                                        ) : (
+                                                            <div className="fr-checkbox-group fr-checkbox-group--sm">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id={`${id}-${rowIndex}`}
+                                                                    checked={
+                                                                        isSelected
+                                                                    }
+                                                                    onChange={(
+                                                                        event
+                                                                    ) =>
+                                                                        toggleRow(
+                                                                            row,
+                                                                            event
+                                                                                .target
+                                                                                .checked
+                                                                        )
+                                                                    }
+                                                                />
+                                                                <label
+                                                                    className="fr-label"
+                                                                    htmlFor={`${id}-${rowIndex}`}
+                                                                >
+                                                                    {rowLabel(
+                                                                        row,
+                                                                        rowIndex
+                                                                    )}
+                                                                </label>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                 )}
                                                 {columns.map((column) => (

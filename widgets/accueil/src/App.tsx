@@ -35,12 +35,23 @@ export default function App(ports: AccueilPorts) {
                                 survive. */}
                             <div hidden={selectedPlan !== null}>
                                 <PageAccueil
+                                    isShown={selectedPlan === null}
                                     plansApprovisionnement={
                                         plansApprovisionnement
                                     }
                                     departementsByRegion={departementsByRegion}
                                     programmesAide={programmesAide}
+                                    approvisionnementStatsByPlan={
+                                        approvisionnementByRessourceStatsList
+                                    }
                                     getCommuneNom={ports.getCommuneNom}
+                                    getCommuneCenterPosition={
+                                        ports.getCommuneCenterPosition
+                                    }
+                                    getDepartementContour={
+                                        ports.getDepartementContour
+                                    }
+                                    getCountryContour={ports.getCountryContour}
                                     onOpenPlan={(plan) =>
                                         setSelectedPlanId(plan.id)
                                     }

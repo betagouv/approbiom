@@ -131,6 +131,20 @@ describe('SearchBar', () => {
         expect(screen.queryByRole('listbox')).toBeNull()
     })
 
+    it('marks as handled the Escape that closes the suggestions', () => {
+        render(<SearchBar label="Rechercher un plan" suggestions={options} />)
+        fireEvent.click(getInput())
+
+        // fireEvent answers false when the event was default-prevented.
+        expect(fireEvent.keyDown(getInput(), { key: 'Escape' })).toBe(false)
+    })
+
+    it('leaves an Escape alone while the suggestions are closed', () => {
+        render(<SearchBar label="Rechercher un plan" suggestions={options} />)
+
+        expect(fireEvent.keyDown(getInput(), { key: 'Escape' })).toBe(true)
+    })
+
     it('searches for a suggestion when it is picked', () => {
         const onSearch = vi.fn()
         render(

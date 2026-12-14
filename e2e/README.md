@@ -37,11 +37,16 @@ Before re-exporting the template from production, check that "Changes to report 
 
 ## Seed data
 
-`e2e/seed/data.ts` describes fictitious plans, suppliers and attachments, chosen to cover the E2E tests of the import widget (see `widgets/approvisionnements-import-document/README.md`):
+`e2e/seed/data.ts` describes fictitious plans, suppliers, attachments and supplies, chosen to cover:
+
+- the E2E tests of the import widget (see `widgets/approvisionnements-import-document/README.md`);
+- the map of the home page: two installations in the same commune, and two plans for the same installation, each with its supplies.
+
+A test that reads the `Approvisionnement` table filters it by its plan (`fetchApprovisionnementsOf` in `e2e/grist-api.ts`): the seed holds supplies of other plans.
 
 `pnpm run test:e2e:seed` writes them into `e2e/template-approbiom.grist`. It needs the E2E Grist (`pnpm run test:e2e:up`): it imports the template, adds the data through the Grist API, downloads the result over the template, then deletes the imported document.
 
-The script refuses a template that already has plans: to change the seed data, start again from a freshly exported template.
+The script adds only what the template lacks: an installation already there keeps its plans as they are. To change the plans of a seeded installation, start again from a freshly exported template.
 
 ## User journeys
 

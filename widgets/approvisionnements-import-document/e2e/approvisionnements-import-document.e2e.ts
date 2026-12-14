@@ -1,5 +1,9 @@
 import type { FrameLocator } from '@playwright/test'
-import { type CellValue, fetchRecords } from 'e2e/grist-api'
+import {
+    type CellValue,
+    fetchApprovisionnementsOf,
+    fetchRecords,
+} from 'e2e/grist-api'
 import { expect, test } from 'e2e/fixtures'
 
 const PLAN = 'Chaufferie Hôpital de Valbois'
@@ -281,10 +285,10 @@ test.describe(
                     )
                 )
                 expect(pieceJointe).toBeDefined()
-                const records = await fetchRecords(
+                const records = await fetchApprovisionnementsOf(
                     api,
                     gristDoc,
-                    'Approvisionnement'
+                    PLAN
                 )
 
                 // 1000 t split 40/60 between two départements, then 500 t from one.
@@ -407,10 +411,10 @@ test.describe(
 
             await test.step("Résultat attendu : seul l'approvisionnement de la première provenance est une hypothèse et porte le commentaire.", async () => {
                 if (!baseURL) throw new Error('baseURL is not set.')
-                const records = await fetchRecords(
+                const records = await fetchApprovisionnementsOf(
                     { request, baseURL },
                     gristDoc,
-                    'Approvisionnement'
+                    PLAN
                 )
 
                 // 40 % of 1000 t: the Corrèze provenance of the first line.

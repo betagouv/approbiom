@@ -78,6 +78,8 @@ export default function MultiSelect<T>({
     function closeOnEscape(event: React.KeyboardEvent) {
         if (!isOpen || event.key !== 'Escape') return
 
+        // Tells the page's own Escape handlers this one is spent.
+        event.preventDefault()
         setIsOpen(false)
         // Focus is inside the panel about to be hidden.
         triggerRef.current?.focus()

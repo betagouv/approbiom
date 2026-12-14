@@ -9,9 +9,11 @@ import SearchBar from '@shared/react/ui/components/SearchBar'
 import TagStatut from '@shared/react/ui/components/TagStatut'
 import TagTypeDePlan from '@shared/react/ui/components/TagTypeDePlan'
 import TagUsage from '../TagUsage'
+import AccueilMap from '../AccueilMap/AccueilMap'
 import type { Crb } from '@shared/core/domain/entities/crb'
 import type { Departement } from '@shared/core/domain/value-objects/departement'
 import type { FournisseurDuPlan } from '@shared/core/application/services/plan-detail'
+import type { ApprovisionnementByRessourceStatsByPlan } from '@shared/core/application/services/approvisionnement-stats'
 import type { ProgrammeAide } from '@shared/core/domain/entities/programme-aide'
 import type {
     DepartementsByRegion,
@@ -21,7 +23,13 @@ import {
     getAppelsAProjet,
     type PlanDetail,
 } from '@shared/core/application/services/plan-detail'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import {
+    PLAN_SELECTION_COLUMN,
+    PLAN_SELECTION_HINT,
+    usePlanSelection,
+} from '@shared/react/hooks/usePlanSelection'
+import { prefersReducedMotion } from '@shared/react/reduced-motion'
 import {
     getAppelAProjetOptions,
     getCommuneDeSituationLabel,
@@ -29,6 +37,7 @@ import {
     getDepartementOptions,
     getFilteredRows,
     getFournisseurOptions,
+    getPlanLabel,
     getPlanNames,
     getStatutOptions,
     getUsageOptions,
@@ -68,7 +77,11 @@ function getColumns(
             id: 'nom-installation',
             header: 'Nom de l’installation',
             render: (plan) => (
-                <span className="accueil__nom-installation">
+                <span
+                    className="accueil__nom-installation"
+                    // Where a pin of the map scrolls to.
+                    data-commune={plan.communeDeSituation ?? undefined}
+                >
                     {plan.installationNom ?? '—'}
                 </span>
             ),
@@ -105,20 +118,33 @@ function getColumns(
     ]
 }
 
+type CodeCommune = NonNullable<PlanDetail['communeDeSituation']>
+
 export type PageAccueilProps = {
     plansApprovisionnement: readonly PlanDetail[]
     departementsByRegion: readonly DepartementsByRegion[]
     programmesAide: readonly ProgrammeAide[]
+    approvisionnementStatsByPlan: ApprovisionnementByRessourceStatsByPlan
     getCommuneNom: ReferentielGeoPort['getCommuneNom']
+    getCommuneCenterPosition: ReferentielGeoPort['getCommuneCenterPosition']
+    getDepartementContour: ReferentielGeoPort['getDepartementContour']
+    getCountryContour: ReferentielGeoPort['getCountryContour']
     onOpenPlan: (plan: PlanDetail) => void
+    /** False while hidden behind an opened plan. */
+    isShown: boolean
 }
 
 export default function PageAccueil({
     plansApprovisionnement,
     departementsByRegion,
     programmesAide,
+    approvisionnementStatsByPlan,
     getCommuneNom,
+    getCommuneCenterPosition,
+    getDepartementContour,
+    getCountryContour,
     onOpenPlan,
+    isShown,
 }: PageAccueilProps) {
     const [nom, setNom] = useState('')
     const [statuts, setStatuts] = useState<string[]>([])
@@ -131,11 +157,6 @@ export default function PageAccueil({
         FournisseurDuPlan['key'][]
     >([])
     const [crbs, setCrbs] = useState<Crb['id'][]>([])
-
-    const columns = useMemo(
-        () => getColumns(onOpenPlan, getCommuneNom),
-        [onOpenPlan, getCommuneNom]
-    )
 
     const statutOptions = getStatutOptions(plansApprovisionnement)
 
@@ -151,21 +172,110 @@ export default function PageAccueil({
 
     const crbOptions = getCrbOptions(plansApprovisionnement)
 
-    const displayedRows = getFilteredRows(plansApprovisionnement, {
-        nom,
-        statuts,
-        usages,
-        departements,
-        appelsAProjet,
-        fournisseurs,
-        crbs,
-    })
+    // Memoized: the map reframes on the plans it shows each time they change.
+    const displayedRows = useMemo(
+        () =>
+            getFilteredRows(plansApprovisionnement, {
+                nom,
+                statuts,
+                usages,
+                departements,
+                appelsAProjet,
+                fournisseurs,
+                crbs,
+            }),
+        [
+            plansApprovisionnement,
+            nom,
+            statuts,
+            usages,
+            departements,
+            appelsAProjet,
+            fournisseurs,
+            crbs,
+        ]
+    )
+
+    const columns = useMemo(
+        () => getColumns(onOpenPlan, getCommuneNom),
+        [onOpenPlan, getCommuneNom]
+    )
+
+    // One row checked in the table, or every plan of a pin clicked on the map.
+    const selection = usePlanSelection(displayedRows, isShown)
+
+    const selectedRows = useMemo(
+        () => displayedRows.filter(({ id }) => id === selection.selectedPlanId),
+        [selection.selectedPlanId, displayedRows]
+    )
+
+    // As on the map: those of what is hovered, else of the selection, so the
+    // rows of a pin picked stay marked.
+    const highlightedRows = useMemo(
+        () =>
+            displayedRows.filter(({ id }) =>
+                selection.highlightedPlanIds.includes(id)
+            ),
+        [selection.highlightedPlanIds, displayedRows]
+    )
+
+    const tableRef = useRef<HTMLDivElement>(null)
+
+    // The first row on screen, so the table's own sort counts. Only the
+    // table scrolls: the page would take the focused pin off screen.
+    const revealCommune = useCallback((codeCommune: CodeCommune) => {
+        const cells =
+            tableRef.current?.querySelectorAll<HTMLElement>('[data-commune]') ??
+            []
+        const row = [...cells]
+            .find(({ dataset }) => dataset.commune === codeCommune)
+            ?.closest('tr')
+        const container = row?.closest<HTMLElement>('.fr-table__container')
+        if (!row || !container) return
+
+        // Stacked on a narrow screen, the table grows with its rows: the page
+        // scrolls instead.
+        if (container.scrollHeight <= container.clientHeight) {
+            row.scrollIntoView({
+                block: 'nearest',
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            })
+            return
+        }
+
+        const rowBox = row.getBoundingClientRect()
+        const containerBox = container.getBoundingClientRect()
+        container.scrollTo({
+            top:
+                container.scrollTop +
+                rowBox.top -
+                containerBox.top -
+                (container.clientHeight - rowBox.height) / 2,
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        })
+    }, [])
+
+    // Scrolls only to a selection.
+    const { selectCommune } = selection
+    const pickCommune = useCallback(
+        (codeCommune: CodeCommune) => {
+            if (selectCommune(codeCommune)) revealCommune(codeCommune)
+        },
+        [selectCommune, revealCommune]
+    )
 
     return (
         <div className="accueil fr-p-2w">
             <h1 className="fr-h3 accueil__title">
                 Suivi des plans d’approvisionnement
             </h1>
+
+            <SearchBar
+                label="Rechercher un plan"
+                placeholder="Rechercher un plan"
+                suggestions={planNames}
+                onSearch={setNom}
+            />
 
             <div className="accueil__filters">
                 <div className="accueil__filter">
@@ -223,23 +333,50 @@ export default function PageAccueil({
                 </div>
             </div>
 
-            <div className="accueil__table">
-                <DataTable
-                    caption="Liste des plans d’approvisionnement"
-                    rows={displayedRows}
-                    columns={columns}
-                    showResultCount
-                    headerActions={
-                        <SearchBar
-                            label="Rechercher un plan"
-                            placeholder="Rechercher un plan"
-                            suggestions={planNames}
-                            onSearch={setNom}
-                        />
-                    }
-                    bordered
-                    stickyHeader
-                />
+            <div className="accueil__results">
+                <div className="accueil__table" ref={tableRef}>
+                    <DataTable
+                        caption="Liste des plans d’approvisionnement"
+                        rows={displayedRows}
+                        columns={columns}
+                        showResultCount
+                        description={PLAN_SELECTION_HINT}
+                        selectedRows={selectedRows}
+                        onSelectionChange={([plan]) =>
+                            selection.selectPlan(plan?.id)
+                        }
+                        selectionLabel={(plan) =>
+                            `Sélectionner le plan ${getPlanLabel(plan)}`
+                        }
+                        selectionMode="single"
+                        selectionHeader={PLAN_SELECTION_COLUMN}
+                        selectOnRowClick
+                        onRowHover={(plan, hovered) =>
+                            selection.hoverPlan(plan.id, hovered)
+                        }
+                        highlightedRows={highlightedRows}
+                        bordered
+                        stickyHeader
+                    />
+                </div>
+
+                {/* Unmounted while hidden: Leaflet would measure, and frame
+                    the plans in, an empty box. It frames them anew on return. */}
+                {isShown && (
+                    <AccueilMap
+                        plans={displayedRows}
+                        approvisionnementStatsByPlan={
+                            approvisionnementStatsByPlan
+                        }
+                        departementsByRegion={departementsByRegion}
+                        getCommuneNom={getCommuneNom}
+                        getCommuneCenterPosition={getCommuneCenterPosition}
+                        getDepartementContour={getDepartementContour}
+                        getCountryContour={getCountryContour}
+                        selection={selection}
+                        onCommuneClick={pickCommune}
+                    />
+                )}
             </div>
         </div>
     )
