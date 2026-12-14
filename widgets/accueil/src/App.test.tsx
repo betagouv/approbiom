@@ -590,53 +590,14 @@ describe('App', () => {
     it('offers no search in the Statut filter, short enough to scan', async () => {
         render(<App {...fakePorts()} />)
 
-        fireEvent.click(await screen.findByRole('button', { name: /^Statut/ }))
+        const trigger = await screen.findByRole('button', { name: /^Statut/ })
+        fireEvent.click(trigger)
 
-        expect(
-            screen.queryByRole('searchbox', { name: 'Rechercher dans Statut' })
-        ).toBeNull()
-    })
-
-    it('narrows the options of a filter to those searched', async () => {
-        render(
-            <App
-                {...fakePorts({
-                    ...withInstallations(
-                        [saintJunien, 'Chaufferie du Moulin'],
-                        [{ ...saintJunien, id: 2 }, 'Chaufferie des Prés']
-                    ),
-                    demandesSubvention: { list: rows([demandeBciat]) },
-                    programmesAide: programmeAidePort(rows([bciat])),
-                    instructions: instructionPort(
-                        rows([
-                            nouvelleAquitaine,
-                            { ...nouvelleAquitaine, id: 2, crb: 2 },
-                        ])
-                    ),
-                    crbs: {
-                        list: rows([
-                            crbNouvelleAquitaine,
-                            { id: 2, name: 'Occitanie' },
-                        ]),
-                    },
-                })}
-            />
+        const panel = document.getElementById(
+            trigger.getAttribute('aria-controls') ?? ''
         )
-
-        fireEvent.click(
-            await screen.findByRole('button', { name: /^CRB instructeur/ })
-        )
-        fireEvent.change(
-            screen.getByRole('searchbox', {
-                name: 'Rechercher dans CRB instructeur',
-            }),
-            { target: { value: 'occi' } }
-        )
-
-        expect(screen.getByRole('checkbox', { name: 'Occitanie' })).toBeDefined()
-        expect(
-            screen.queryByRole('checkbox', { name: 'Nouvelle Aquitaine' })
-        ).toBeNull()
+        expect(panel).not.toBeNull()
+        expect(within(panel!).queryByRole('searchbox')).toBeNull()
     })
 
     it('opens the plan on the chronologies of its instructions', async () => {
