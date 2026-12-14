@@ -11,8 +11,9 @@ export type LocatedPlan<Id> = {
 export type PlanSelection<Id> = {
     /** Checked in the table: one plan at a time. */
     selectedPlanId: Id | undefined
-    /** Picked on the map: its pin pressed. */
-    selectedCommune: CodeCommune | null
+    /** Its pin pressed: the commune picked, or that of the plan checked when
+     * it is the commune's only one. A click on the pin releases either. */
+    pressedCommune: CodeCommune | null
     /** The plan checked, or every plan of the commune picked. */
     selectedPlanIds: readonly Id[]
     /** Those hovered, in the table or on the map: their pins enlarged. */
@@ -25,8 +26,9 @@ export type PlanSelection<Id> = {
     zoomOn: Readonly<{ planIds: readonly Id[] }> | undefined
     /** Checks the plan, or none. */
     selectPlan: (planId: Id | undefined) => void
-    /** Picks every plan of the commune, or none when they were the selection.
-     * True when it picks them. */
+    /** Picks every plan of the commune, or none when they were the selection;
+     * checks the commune's only plan, or none when it was checked. True when
+     * it selects. */
     selectCommune: (codeCommune: CodeCommune) => boolean
     /** As a row starts or stops being hovered or focused. */
     hoverPlan: (planId: Id, hovered: boolean) => void
@@ -98,20 +100,34 @@ export function usePlanSelection<Id>(
         setZoomed({ planIds: [planId] })
     }, [])
 
+    const pressedCommune = useMemo(() => {
+        if (selection === null) return null
+        if (selection.kind === 'commune') return selection.codeCommune
+        const checked = plans.find(({ id }) => id === selection.planId)
+        if (checked === undefined || checked.communeDeSituation === null)
+            return null
+        return getPlanIdsOf(checked.communeDeSituation).length === 1
+            ? checked.communeDeSituation
+            : null
+    }, [selection, plans, getPlanIdsOf])
+
     const selectCommune = useCallback(
         (codeCommune: CodeCommune) => {
-            const isPicked =
-                selection?.kind === 'commune' &&
-                selection.codeCommune === codeCommune
-            if (isPicked) {
+            if (pressedCommune === codeCommune) {
                 setSelection(null)
                 return false
             }
+            const planIds = getPlanIdsOf(codeCommune)
+            // As a click on its row would.
+            if (planIds.length === 1) {
+                selectPlan(planIds[0])
+                return true
+            }
             setSelection({ kind: 'commune', codeCommune })
-            setZoomed({ planIds: getPlanIdsOf(codeCommune) })
+            setZoomed({ planIds })
             return true
         },
-        [selection, getPlanIdsOf]
+        [pressedCommune, getPlanIdsOf, selectPlan]
     )
 
     const hasSelection = selection !== null
@@ -179,8 +195,7 @@ export function usePlanSelection<Id>(
     return {
         selectedPlanId:
             selection?.kind === 'plan' ? selectedPlanIds[0] : undefined,
-        selectedCommune:
-            selection?.kind === 'commune' ? selection.codeCommune : null,
+        pressedCommune,
         selectedPlanIds,
         hoveredPlanIds: hoveredPlanIds ?? NO_PLAN_IDS,
         highlightedPlanIds: hoveredPlanIds ?? selectedPlanIds,

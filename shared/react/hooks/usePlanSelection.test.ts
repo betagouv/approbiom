@@ -5,7 +5,13 @@ import { type LocatedPlan, usePlanSelection } from './usePlanSelection'
 const valbourg = { id: 1, communeDeSituation: '53100' }
 const voisin = { id: 2, communeDeSituation: '53100' }
 const sansCommune = { id: 3, communeDeSituation: null }
-const allPlans: readonly LocatedPlan<number>[] = [valbourg, voisin, sansCommune]
+const seulASaCommune = { id: 4, communeDeSituation: '87154' }
+const allPlans: readonly LocatedPlan<number>[] = [
+    valbourg,
+    voisin,
+    sansCommune,
+    seulASaCommune,
+]
 
 const renderSelection = (plans = allPlans) =>
     renderHook(({ shown }) => usePlanSelection(shown), {
@@ -40,7 +46,7 @@ describe('usePlanSelection', () => {
         })
 
         expect(picked).toBe(true)
-        expect(result.current.selectedCommune).toBe('53100')
+        expect(result.current.pressedCommune).toBe('53100')
         expect(result.current.selectedPlanIds).toEqual([1, 2])
         expect(result.current.selectedPlanId).toBeUndefined()
         expect(result.current.zoomOn).toEqual({ planIds: [1, 2] })
@@ -54,6 +60,61 @@ describe('usePlanSelection', () => {
         expect(result.current.zoomOn).toBeUndefined()
     })
 
+    it('checks the only plan of a commune picked, then unchecks it', () => {
+        const { result } = renderSelection()
+
+        let picked = false
+        act(() => {
+            picked = result.current.selectCommune('87154')
+        })
+
+        expect(picked).toBe(true)
+        expect(result.current.selectedPlanId).toBe(4)
+        expect(result.current.pressedCommune).toBe('87154')
+        expect(result.current.zoomOn).toEqual({ planIds: [4] })
+
+        act(() => {
+            picked = result.current.selectCommune('87154')
+        })
+
+        expect(picked).toBe(false)
+        expect(result.current.selectedPlanId).toBeUndefined()
+        expect(result.current.pressedCommune).toBeNull()
+    })
+
+    it('releases a commune picked once the filters leave it one plan', () => {
+        const { result, rerender } = renderSelection()
+        act(() => {
+            result.current.selectCommune('53100')
+        })
+        rerender({ shown: [valbourg, sansCommune, seulASaCommune] })
+
+        let picked = true
+        act(() => {
+            picked = result.current.selectCommune('53100')
+        })
+
+        expect(picked).toBe(false)
+        expect(result.current.pressedCommune).toBeNull()
+        expect(result.current.selectedPlanIds).toEqual([])
+    })
+
+    it('presses the pin of a plan checked, when the only one of its commune', () => {
+        const { result } = renderSelection()
+
+        act(() => result.current.selectPlan(4))
+
+        expect(result.current.pressedCommune).toBe('87154')
+
+        act(() => result.current.selectPlan(1))
+
+        expect(result.current.pressedCommune).toBeNull()
+
+        act(() => result.current.selectPlan(3))
+
+        expect(result.current.pressedCommune).toBeNull()
+    })
+
     it('checks a plan in place of the commune picked', () => {
         const { result } = renderSelection()
         act(() => {
@@ -62,7 +123,7 @@ describe('usePlanSelection', () => {
 
         act(() => result.current.selectPlan(3))
 
-        expect(result.current.selectedCommune).toBeNull()
+        expect(result.current.pressedCommune).toBeNull()
         expect(result.current.selectedPlanId).toBe(3)
         expect(result.current.zoomOn).toEqual({ planIds: [3] })
     })

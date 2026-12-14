@@ -1083,6 +1083,34 @@ describe('App', () => {
                 expect(mapZones(container)).toHaveLength(2)
             })
 
+            it('checks the only plan of a clicked pin, then unchecks it', async () => {
+                const { container } = render(
+                    <App
+                        {...fakePorts({
+                            ...withInstallations(
+                                [saintJunien, 'Chaufferie du Moulin', '87154'],
+                                [limoges, 'Chaufferie des Prés', '87085']
+                            ),
+                            getCommuneNom,
+                            getDepartementContour,
+                        })}
+                    />
+                )
+                await findMap()
+
+                fireEvent.click(pin(container))
+
+                expect(rowRadio('RC Saint Junien').checked).toBe(true)
+                expect(pin(container).getAttribute('aria-pressed')).toBe('true')
+
+                fireEvent.click(pin(container))
+
+                expect(rowRadio('RC Saint Junien').checked).toBe(false)
+                expect(pin(container).getAttribute('aria-pressed')).toBe(
+                    'false'
+                )
+            })
+
             it('draws in pink the provenances of the one plan checked in the table', async () => {
                 const { container } = render(<App {...sharingACommune()} />)
                 await findMap()
