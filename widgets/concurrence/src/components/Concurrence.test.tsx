@@ -559,7 +559,8 @@ describe('Concurrence map selection', () => {
         )
         // Enlarged only while hovered: a selection shows in pink.
         expect(pin(/^Limoges/).style.width).toBe('25px')
-        expect(pin(/^Limoges/).getAttribute('aria-pressed')).toBe('false')
+        // Its only plan: a click on it would uncheck the plan.
+        expect(pin(/^Limoges/).getAttribute('aria-pressed')).toBe('true')
     })
 
     it('draws in pink only the provenances the filters keep', () => {
@@ -599,6 +600,22 @@ describe('Concurrence map selection', () => {
         ])
     })
 
+    it('checks the only plan of a clicked pin, then unchecks it', () => {
+        renderConcurrence([saintJunien, voisin, limoges])
+        fireEvent.click(planRadio('RC Saint Junien (création)'))
+
+        fireEvent.click(pin(/^Limoges/))
+
+        expect(planRadio('RCU Limoges (création)').checked).toBe(true)
+        expect(planRadio('RC Saint Junien (création)').checked).toBe(false)
+        expect(pin(/^Limoges/).getAttribute('aria-pressed')).toBe('true')
+
+        fireEvent.click(pin(/^Limoges/))
+
+        expect(planRadio('RCU Limoges (création)').checked).toBe(false)
+        expect(pin(/^Limoges/).getAttribute('aria-pressed')).toBe('false')
+    })
+
     it('picks the commune of a clicked pin: its plans tinted, none checked', () => {
         renderConcurrence([saintJunien, voisin, limoges])
         fireEvent.click(planRadio('RCU Limoges (création)'))
@@ -634,7 +651,7 @@ describe('Concurrence map selection', () => {
     })
 
     it('releases the commune of a pin clicked again', () => {
-        renderConcurrence([saintJunien, limoges])
+        renderConcurrence([saintJunien, limoges, voisin])
 
         fireEvent.click(pin(/^Saint-Junien/))
         fireEvent.click(pin(/^Saint-Junien/))
@@ -661,7 +678,7 @@ describe('Concurrence map selection', () => {
     })
 
     it('scrolls nowhere when a pin click releases its commune', () => {
-        renderConcurrence([saintJunien])
+        renderConcurrence([saintJunien, voisin])
         fireEvent.click(pin(/^Saint-Junien/))
         scrollIntoView.mockClear()
 

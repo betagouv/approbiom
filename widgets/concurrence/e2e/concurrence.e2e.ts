@@ -162,34 +162,28 @@ test.describe('Widget Concurrence', () => {
                 await expect(radio(VALBOIS)).not.toBeChecked()
             })
 
-            await test.step(`4. Cliquer sur le pin de « ${VALBOIS} » sur la carte, puis éloigner la souris de la carte`, async () => {
+            await test.step(`4. Cliquer sur le pin de « ${VALBOIS} », seul plan de sa commune, sur la carte`, async () => {
                 await pin(VALBOIS).click()
-                // Off the widget: no hover left to tint the rows.
-                await page.mouse.move(0, 0)
             })
 
-            await test.step(`Résultat attendu : le pin est enfoncé et les lignes de « ${VALBOIS} » sont mises en avant dans le tableau, sans que son bouton radio soit coché.`, async () => {
+            await test.step(`Résultat attendu : le pin est enfoncé et le bouton radio de « ${VALBOIS} » est coché dans le tableau.`, async () => {
                 await expect(pin(VALBOIS)).toHaveAttribute(
                     'aria-pressed',
                     'true'
                 )
-                // The hover ends shortly after the pointer leaves (WCAG 1.4.13).
-                await expect(
-                    labels.getByText(`${VALBOIS} (création)`)
-                ).toBeHidden()
-                await expect(planRows(VALBOIS)).toHaveClass(/--highlighted/)
-                await expect(radio(VALBOIS)).not.toBeChecked()
+                await expect(radio(VALBOIS)).toBeChecked()
             })
 
             await test.step(`5. Cliquer à nouveau sur le pin de « ${VALBOIS} »`, async () => {
                 await pin(VALBOIS).click()
             })
 
-            await test.step("Résultat attendu : le pin n'est plus enfoncé.", async () => {
+            await test.step("Résultat attendu : le pin n'est plus enfoncé et le bouton radio n'est plus coché.", async () => {
                 await expect(pin(VALBOIS)).toHaveAttribute(
                     'aria-pressed',
                     'false'
                 )
+                await expect(radio(VALBOIS)).not.toBeChecked()
             })
 
             await test.step(`6. Survoler le pin de « ${MONTCLAIR} »`, async () => {

@@ -79,7 +79,7 @@ export default function PlansMap<Id>({
     const overlayRef = useRef<HTMLDivElement>(null)
     const {
         selectedPlanIds,
-        selectedCommune,
+        pressedCommune,
         hoveredPlanIds,
         highlightedPlanIds,
         zoomOn: zoomOnPlans,
@@ -210,10 +210,9 @@ export default function PlansMap<Id>({
                         ? commune
                         : `${commune} : ${names.join(', ')}`,
                 // Enlarged only while hovered or focused, here or in the
-                // table: a selection shows in pink. Pressed only once picked
-                // itself: through a row, pressing it would pick the commune,
-                // not release it.
-                pressed: codeCommune === selectedCommune,
+                // table: a selection shows in pink. Pressed only while a
+                // click on it releases the selection.
+                pressed: codeCommune === pressedCommune,
                 enlarged: isHovered,
                 color: isHighlighted ? HIGHLIGHT_COLOR : undefined,
                 label: { titles: names, subtitle: commune },
@@ -224,7 +223,7 @@ export default function PlansMap<Id>({
         },
         [
             plans,
-            selectedCommune,
+            pressedCommune,
             hoveredPlanIds,
             highlightedPlanIds,
             getCommuneNom,
