@@ -52,6 +52,31 @@ describe('MapLegend', () => {
         ).toBe('5px')
     })
 
+    it('stripes the swatch of a hatched area', () => {
+        const { container } = render(
+            <MapLegend
+                pinLabel="Commune de l'installation"
+                zones={[
+                    {
+                        label: 'Région de provenance',
+                        color: '#3a3a3a',
+                        fillOpacity: 0,
+                        hatched: true,
+                    },
+                    { label: 'Provenance', color: '#000091', fillOpacity: 0.4 },
+                ]}
+            />
+        )
+        const [hatched, plain] = container.querySelectorAll<HTMLElement>(
+            '.shared-map-legend__zone'
+        )
+
+        expect(hatched.style.backgroundImage).toContain(
+            'repeating-linear-gradient'
+        )
+        expect(plain.style.backgroundImage).toBe('')
+    })
+
     it('shows the scale of the shades between its two ends', () => {
         const { container } = render(
             <MapLegend

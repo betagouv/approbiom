@@ -1,0 +1,100 @@
+name: Publier la démo Cartofob
+
+# A third environment, for showing Concurrence Cartofob v1 under construction.
+# Each push to the cartofob branch only builds it; pressing "Re-run all jobs"
+# on the latest run publishes it. A "Run workflow" button would need this file
+# on main, and an approval button an environment only admins can set up.
+on:
+    push:
+        branches: [cartofob]
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Checkout
+              uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+            - name: Install Node
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Check formatting, lint and types
+              run: pnpm run ci
+
+            - name: Build
+              run: pnpm run build:staging
+
+            # Only this widget is served here.
+            - name: Upload the built widget
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: concurrence-cartofob-v1
+                  path: dist/staging/concurrence-cartofob-v1
+                  retention-days: 7
+                  if-no-files-found: error
+                  overwrite: true
+
+            - name: Say how to publish
+              if: github.run_attempt == 1
+              run: |
+                  echo '### Rien n’est publié pour l’instant' >> "$GITHUB_STEP_SUMMARY"
+                  echo 'Pour publier cette version : bouton **Re-run all jobs**, en haut à droite.' >> "$GITHUB_STEP_SUMMARY"
+
+    deploy:
+        needs: build
+        # Skipped on the push itself: only a re-run publishes.
+        if: github.run_attempt > 1
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        # On the job, not the workflow: the runs a push starts then never
+        # cancel one another, only the writes to gh-pages queue.
+        concurrency:
+            group: deploy-cartofob
+            cancel-in-progress: false
+        steps:
+            # A re-run replays its own commit: an older run would put an older
+            # version back.
+            - name: Refuse an outdated run
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  latest=$(gh api "repos/${{ github.repository }}/branches/cartofob" --jq .commit.sha) || latest=''
+                  if [ "$latest" != "$GITHUB_SHA" ]; then
+                      echo '::error::Ce run n’est pas le plus récent de la branche cartofob : relancez le dernier run « Publier la démo Cartofob ».'
+                      exit 1
+                  fi
+
+            - name: Download the built widget
+              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+              with:
+                  name: concurrence-cartofob-v1
+                  path: dist/cartofob
+
+            # Only the cartofob/ folder of gh-pages is replaced: staging/ and
+            # prod/ keep serving untouched.
+            - name: Publish to gh-pages under cartofob/
+              uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+              with:
+                  github_token: ${{ secrets.GITHUB_TOKEN }}
+                  publish_dir: ./dist/cartofob
+                  destination_dir: cartofob
+                  commit_message: 'deploy(cartofob): ${{ github.sha }}'
+
+            - name: Say where it is
+              run: |
+                  url='https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/cartofob/'
+                  echo "### Publié : $url" >> "$GITHUB_STEP_SUMMARY"
+                  echo 'En ligne d’ici une à deux minutes.' >> "$GITHUB_STEP_SUMMARY"

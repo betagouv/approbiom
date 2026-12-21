@@ -1,0 +1,52 @@
+name: Retirer la démo Cartofob
+
+# Stops serving Concurrence Cartofob v1: removes the cartofob/ folder that
+# "Publier la démo Cartofob" publishes. Like it, each push to the cartofob
+# branch only starts it; pressing "Re-run all jobs" removes the folder.
+on:
+    push:
+        branches: [cartofob]
+
+permissions:
+    contents: read
+
+jobs:
+    # Always runs, so the run is never all skipped and keeps its re-run button.
+    instructions:
+        if: github.run_attempt == 1
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Say how to remove
+              run: |
+                  echo '### Rien n’est retiré pour l’instant' >> "$GITHUB_STEP_SUMMARY"
+                  echo 'Pour retirer la démo : bouton **Re-run all jobs**, en haut à droite.' >> "$GITHUB_STEP_SUMMARY"
+
+    remove:
+        # Skipped on the push itself: only a re-run removes.
+        if: github.run_attempt > 1
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        # Shared with the publication, so they never write gh-pages at once.
+        concurrency:
+            group: deploy-cartofob
+            cancel-in-progress: false
+        steps:
+            - name: Checkout the published site
+              uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+              with:
+                  ref: gh-pages
+
+            # Only cartofob/ goes: staging/ and prod/ keep serving untouched.
+            - name: Remove cartofob/ from gh-pages
+              run: |
+                  if [ ! -d cartofob ]; then
+                      echo '### La démo n’était pas publiée : rien à retirer.' >> "$GITHUB_STEP_SUMMARY"
+                      exit 0
+                  fi
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git rm -r --quiet cartofob
+                  git commit --message 'deploy(cartofob): remove'
+                  git push origin gh-pages
+                  echo '### Démo retirée' >> "$GITHUB_STEP_SUMMARY"

@@ -8,6 +8,8 @@ export type MapLegendZone = {
     fillOpacity: number
     /** Of the outline, in pixels: Leaflet's 3 by default. */
     weight?: number
+    /** Its fill striped in `color`, as an area drawn hatched. */
+    hatched?: boolean
 }
 
 /** Areas shaded lighter to darker as a quantity grows. */
@@ -67,7 +69,7 @@ export default function MapLegend({
                     </span>
                 </li>
             )}
-            {zones.map(({ label, color, fillOpacity, weight = 3 }) => (
+            {zones.map(({ label, color, fillOpacity, weight = 3, hatched }) => (
                 <li key={label} className="shared-map-legend__item">
                     <span
                         className="shared-map-legend__zone"
@@ -75,6 +77,9 @@ export default function MapLegend({
                             borderColor: color,
                             borderWidth: `${weight}px`,
                             backgroundColor: tint(color, fillOpacity),
+                            backgroundImage: hatched
+                                ? `repeating-linear-gradient(135deg, ${color} 0 1.5px, transparent 1.5px 5px)`
+                                : undefined,
                         }}
                     />
                     {label}

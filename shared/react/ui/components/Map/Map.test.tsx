@@ -7,6 +7,7 @@ import Map from './Map'
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
 })
 
@@ -23,6 +24,26 @@ describe('Map', () => {
         )
 
         expect(screen.getAllByAltText('Marker')).toHaveLength(2)
+    })
+
+    it('fits its tiles to its container when the page resizes it', () => {
+        let onResize: () => void = () => {}
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: () => void) {
+                    onResize = callback
+                }
+                observe() {}
+                disconnect() {}
+            }
+        )
+        const invalidateSize = vi.spyOn(L.Map.prototype, 'invalidateSize')
+        render(<Map center={[51.505, -0.09]} />)
+
+        onResize()
+
+        expect(invalidateSize).toHaveBeenCalled()
     })
 
     // Leaflet guesses its image folder from the stylesheet, which breaks once

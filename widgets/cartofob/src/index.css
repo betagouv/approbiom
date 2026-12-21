@@ -1,0 +1,9 @@
+.cartofob-texte {
+    white-space: pre-wrap;
+}
+
+.cartofob-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+}
