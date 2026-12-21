@@ -1,0 +1,15 @@
+.concurrence-map__patterns {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* Leaflet sets the fill as an attribute: a CSS fill overrides it. */
+.concurrence-map__hatch {
+    fill: url(#concurrence-map-hatch);
+}
+
+.concurrence-map__hatch--selected {
+    fill: url(#concurrence-map-hatch-selected);
+}

@@ -48,6 +48,9 @@ export type ProvenanceMapProps = {
     keepPinsClearOf?: MapProps['keepPinsClearOf']
     /** Drawn in pink, above the others: département codes or country libellés. */
     highlightedProvenances?: readonly string[]
+    /** Other areas, such as régions, drawn above the provenances but below
+     * the pink ones; they do not count in the frame. */
+    areas?: MapProps['polygons']
 }
 
 function toLatLng({
@@ -171,6 +174,7 @@ export default function ProvenanceMap({
     highlightedProvenances,
     frameCommunes = false,
     keepPinsClearOf,
+    areas,
 }: ProvenanceMapProps) {
     // Unknown codes are skipped rather than thrown on.
     const placedCommunes = useMemo(
@@ -294,8 +298,8 @@ export default function ProvenanceMap({
         })
 
         // Pink last, so drawn above the outlines around.
-        return [...plain, ...pink]
-    }, [drawn, highlightedProvenances])
+        return [...plain, ...(areas ?? []), ...pink]
+    }, [drawn, highlightedProvenances, areas])
 
     const focusOn = useMemo(() => {
         if (zoomOn === undefined) return undefined

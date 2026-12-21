@@ -48,7 +48,7 @@ type Props = {
 /** Every column but the selection: the plan header spans them. */
 const PLAN_HEADER_COLSPAN = 4
 
-function Labels({ labels }: { labels: readonly string[] }) {
+export function Labels({ labels }: { labels: readonly string[] }) {
     return (
         labels.length > 0 && (
             <p className="concurrence-table__line">{labels.join(', ')}</p>
@@ -73,7 +73,11 @@ function Tonnages({
     )
 }
 
-function RessourceName({ ressource }: { ressource: RessourceConcurrente }) {
+export function RessourceName({
+    ressource,
+}: {
+    ressource: Pick<RessourceConcurrente, 'nom' | 'code' | 'famille'>
+}) {
     const { iconClassName, colorToken, familleLabel } = getRessourceIcon(
         ressource.code,
         ressource.famille

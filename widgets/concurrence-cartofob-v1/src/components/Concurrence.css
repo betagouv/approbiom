@@ -1,8 +1,6 @@
 .concurrence {
     display: flex;
     flex-direction: column;
-
-    height: 100vh;
 }
 
 .concurrence__title {
@@ -12,12 +10,15 @@
 
 .concurrence__filters {
     display: flex;
+    flex-wrap: wrap;
 
     align-items: flex-end;
     gap: 1rem;
     padding: 0.5rem 0.75rem 0.75rem;
+}
 
-    border-bottom: 1px solid var(--border-default-grey);
+.concurrence__filters--tab {
+    padding: 0 0 1rem;
 }
 
 .concurrence__filter {
@@ -29,18 +30,59 @@
     margin-bottom: 0;
 }
 
-.concurrence__results {
-    display: grid;
+/* The map first: most of the window, the tables under it. */
+.concurrence__map {
+    display: flex;
+    flex-direction: column;
+
+    height: 60vh;
+    min-height: 22rem;
+
+    border-top: 1px solid var(--border-default-grey);
+    border-bottom: 1px solid var(--border-default-grey);
+}
+
+.concurrence__map--expanded {
+    height: 90vh;
+}
+
+.concurrence__map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+
+    padding: 0.25rem 0.75rem;
+    background-color: var(--background-alt-grey);
+}
+
+.concurrence__map-toolbar .fr-toggle {
+    padding: 0;
+}
+
+.concurrence__map-canvas {
+    display: flex;
     flex: 1;
-    grid-template-columns: minmax(35rem, 62%) 1fr;
-    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
 }
 
+.concurrence__map-notice {
+    background-color: var(--background-default-grey);
+}
+
+.concurrence__tables {
+    padding: 0.5rem 0.75rem 1rem;
+}
+
+.concurrence__tab-notice {
+    margin-bottom: 1rem;
+}
+
+/* Each table scrolls on its own, its header stuck. */
 .concurrence__table {
-    padding: 0.5rem;
+    height: 70vh;
     min-width: 0;
-    border-right: 1px solid var(--border-default-grey);
 }
 
 .concurrence__table .fr-table {
@@ -66,37 +108,18 @@
     padding-top: 0;
 }
 
-.concurrence__map {
-    min-width: 0;
-}
-
-.concurrence__map-notice {
-    background-color: var(--background-default-grey);
-}
-
-/* RGAA 10.11 (reflow): below 48em, two columns would overflow sideways, so
-   the table and the map stack and the page scrolls instead. */
+/* RGAA 10.11 (reflow): below 48em, the filters stack and the map shrinks. */
 @media (max-width: 47.99em) {
-    .concurrence {
-        height: auto;
-    }
-
-    .concurrence__filters {
-        flex-wrap: wrap;
-    }
-
     .concurrence__filter {
         flex: 1 1 12rem;
     }
 
-    .concurrence__results {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto 24rem;
+    .concurrence__map {
+        height: 24rem;
     }
 
     .concurrence__table {
-        border-right: 0;
-        border-bottom: 1px solid var(--border-default-grey);
+        height: auto;
     }
 
     .concurrence__table .fr-table {

@@ -237,6 +237,39 @@ describe('ProvenanceMap', () => {
         ).toEqual(['3', '3', '5'])
     })
 
+    it('draws the areas above the provenances, below the pink ones', () => {
+        const {
+            getCommuneCenterPosition,
+            getDepartementContour,
+            getCountryContour,
+        } = contours()
+
+        const { container } = render(
+            <ProvenanceMap
+                approvisionnements={drawnFrom('33', '64')}
+                communes={[]}
+                getCommuneCenterPosition={getCommuneCenterPosition}
+                getDepartementContour={getDepartementContour}
+                getCountryContour={getCountryContour}
+                highlightedProvenances={['33']}
+                areas={[
+                    {
+                        latlngs: [
+                            [44, 0],
+                            [45, 0],
+                            [45, 1],
+                        ],
+                        options: { color: '#3a3a3a' },
+                    },
+                ]}
+            />
+        )
+
+        expect(
+            [...polygons(container)].map((path) => path.getAttribute('stroke'))
+        ).toEqual(['#000091', '#3a3a3a', '#ce614a'])
+    })
+
     it('keeps the frame when the highlight changes', () => {
         const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds')
         const props: ProvenanceMapProps = {

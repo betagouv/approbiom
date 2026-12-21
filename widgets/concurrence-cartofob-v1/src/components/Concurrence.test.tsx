@@ -16,6 +16,7 @@ import {
 } from '@shared/core/domain/value-objects/provenance'
 import Concurrence from './Concurrence'
 import type { ConcurrenceRow } from '../load-concurrence'
+import type { ConsommationCartofob } from '../cartofob/consommations'
 import {
     fournisseurEntreprise,
     fournisseurSansSiret,
@@ -97,10 +98,14 @@ const getContour = () => [
     ],
 ]
 
-function renderConcurrence(rows: readonly ConcurrenceRow[] = [saintJunien]) {
+function renderConcurrence(
+    rows: readonly ConcurrenceRow[] = [saintJunien],
+    consommationsCartofob: readonly ConsommationCartofob[] = []
+) {
     return render(
         <Concurrence
             approvisionnementsByPlanAndRessource={rows}
+            consommationsCartofob={consommationsCartofob}
             departementsByRegion={[nouvelleAquitaine]}
             fournisseurs={[scieriePicard, forstGmbh]}
             getCommuneCenterPosition={getCommuneCenterPosition}
@@ -742,5 +747,214 @@ describe('Concurrence map selection', () => {
         expect(screen.getByRole('status').textContent).toBe(
             'Provenance(s) du plan RC Saint Junien (création) : Haute-Vienne (87) : 120 t, Allemagne : 80 t.'
         )
+    })
+})
+
+describe('Concurrence with the Cartofob consumptions', () => {
+    const marne: DepartementsByRegion = {
+        region: { reg: '44', libelle: 'Grand Est' },
+        departements: [{ dep: '51', libelle: 'Marne' }],
+    }
+
+    const uvbb: ConsommationCartofob = {
+        installation: {
+            id: 10,
+            nom: 'U.V.B.B.',
+            commune: '87085',
+            departementDeSituation: 'Haute-Vienne',
+        },
+        annee: 2021,
+        region: nouvelleAquitaine.region,
+        ressource: {
+            code: '1A-PFA',
+            title: 'Plaquettes forestières',
+            famille: '1 Bois coupé',
+        },
+        tonnage: 65_000,
+        typeDonnee: 10,
+        source: 'ADEME',
+    }
+
+    const estimation: ConsommationCartofob = {
+        ...uvbb,
+        annee: 2023,
+        region: marne.region,
+        tonnage: 1_000,
+        typeDonnee: 8,
+    }
+
+    const renderWithCartofob = (
+        consommations: readonly ConsommationCartofob[] = [uvbb]
+    ) =>
+        render(
+            <Concurrence
+                approvisionnementsByPlanAndRessource={[saintJunien]}
+                consommationsCartofob={consommations}
+                departementsByRegion={[nouvelleAquitaine, marne]}
+                fournisseurs={[scieriePicard, forstGmbh]}
+                getCommuneCenterPosition={getCommuneCenterPosition}
+                getCommuneNom={getCommuneNom}
+                getDepartementContour={getContour}
+                getCountryContour={getContour}
+            />
+        )
+
+    const showCartofob = () =>
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Afficher les consommations Cartofob',
+            })
+        )
+
+    const cartofobTab = () =>
+        screen.queryByRole('tab', { name: /Consommations Cartofob/ })
+
+    const hatches = (container: HTMLElement) =>
+        container.querySelectorAll(
+            '.leaflet-overlay-pane path.concurrence-map__hatch'
+        )
+
+    const selectedHatches = (container: HTMLElement) =>
+        container.querySelectorAll(
+            '.leaflet-overlay-pane path.concurrence-map__hatch--selected'
+        )
+
+    it('hides the Cartofob consumptions until asked', () => {
+        const { container } = renderWithCartofob()
+
+        expect(cartofobTab()).toBeNull()
+        expect(markers(container)).toHaveLength(1)
+        expect(hatches(container)).toHaveLength(0)
+    })
+
+    it('shows their installations as pins, their régions hatched, and their tab', () => {
+        const { container } = renderWithCartofob()
+
+        showCartofob()
+
+        expect(cartofobTab()?.textContent).toBe('Consommations Cartofob (1)')
+        expect(markers(container)).toHaveLength(2)
+        // Nouvelle-Aquitaine's two départements.
+        expect(hatches(container)).toHaveLength(2)
+    })
+
+    it('puts one pin on a commune with both a plan and an installation', () => {
+        const { container } = renderWithCartofob([
+            {
+                ...uvbb,
+                installation: { ...uvbb.installation, commune: '87154' },
+            },
+        ])
+
+        showCartofob()
+
+        expect(markers(container)).toHaveLength(1)
+        expect(markers(container)[0].getAttribute('alt')).toBe(
+            'Saint-Junien (87154) : RC Saint Junien (création), U.V.B.B.'
+        )
+    })
+
+    it('lists the installations at the latest year of real consumption by default', () => {
+        renderWithCartofob([uvbb, estimation])
+        showCartofob()
+        fireEvent.click(cartofobTab() as HTMLElement)
+
+        const table = screen.getByRole('table', {
+            name: /Consommations Cartofob/,
+        })
+        expect(within(table).getByText('U.V.B.B.')).toBeDefined()
+        expect(within(table).getByText('2021')).toBeDefined()
+        expect(within(table).getByText('Consommation réelle')).toBeDefined()
+        expect(within(table).getByText('ADEME')).toBeDefined()
+        expect(within(table).getAllByText('65 000')).toHaveLength(2)
+    })
+
+    it('warns that only the latest year shows when several types are chosen', () => {
+        renderWithCartofob([uvbb, estimation])
+        showCartofob()
+        fireEvent.click(cartofobTab() as HTMLElement)
+        expect(screen.queryByText(/Plusieurs types de donnée/)).toBeNull()
+
+        fireEvent.click(screen.getByRole('button', { name: /Type de donnée/ }))
+        check('Estimation')
+
+        expect(screen.getByText(/Plusieurs types de donnée/)).toBeDefined()
+        const table = screen.getByRole('table', {
+            name: /Consommations Cartofob/,
+        })
+        expect(within(table).getByText('2023')).toBeDefined()
+    })
+
+    it('keeps a consumption whose région holds a provenance chosen', () => {
+        renderWithCartofob([
+            uvbb,
+            {
+                ...uvbb,
+                installation: { ...uvbb.installation, id: 11, nom: 'EBB' },
+                region: marne.region,
+            },
+        ])
+        showCartofob()
+        openProvenanceFilter()
+
+        check('87')
+
+        expect(cartofobTab()?.textContent).toBe('Consommations Cartofob (1)')
+    })
+
+    it('hatches the régions of the installation selected in its own colour, besides the plan selected', () => {
+        const { container } = renderWithCartofob()
+        showCartofob()
+        fireEvent.click(cartofobTab() as HTMLElement)
+
+        fireEvent.click(
+            screen.getByRole('radio', {
+                name: 'Sélectionner l’installation U.V.B.B.',
+            })
+        )
+
+        expect(selectedHatches(container)).toHaveLength(2)
+        expect(hatches(container)).toHaveLength(0)
+        expect(screen.getByRole('status').textContent).toBe(
+            'Région(s) de provenance de U.V.B.B. : Nouvelle-Aquitaine.'
+        )
+    })
+
+    it('goes back to the plans when the consumptions are hidden again', () => {
+        renderWithCartofob()
+        showCartofob()
+        fireEvent.click(cartofobTab() as HTMLElement)
+
+        showCartofob()
+
+        expect(cartofobTab()).toBeNull()
+        expect(
+            screen
+                .getByRole('tab', { name: /Plans d'approvisionnement/ })
+                .getAttribute('aria-selected')
+        ).toBe('true')
+    })
+
+    it('offers the ressources of the consumptions shown', () => {
+        renderWithCartofob([
+            {
+                ...uvbb,
+                ressource: {
+                    code: '2B-CIB',
+                    title: 'Connexes de scierie',
+                    famille: '2 Coproduits 1ère transfo Bois',
+                },
+            },
+        ])
+        fireEvent.click(screen.getByRole('button', { name: /Ressource/ }))
+        expect(
+            screen.queryByRole('checkbox', { name: 'Connexes de scierie' })
+        ).toBeNull()
+
+        showCartofob()
+
+        expect(
+            screen.getByRole('checkbox', { name: 'Connexes de scierie' })
+        ).toBeDefined()
     })
 })
