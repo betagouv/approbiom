@@ -7,6 +7,7 @@ import Map from './Map'
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
 })
 
@@ -43,8 +44,6 @@ describe('Map', () => {
         onResize()
 
         expect(invalidateSize).toHaveBeenCalled()
-        invalidateSize.mockRestore()
-        vi.unstubAllGlobals()
     })
 
     // Leaflet guesses its image folder from the stylesheet, which breaks once
