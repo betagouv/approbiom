@@ -55,7 +55,7 @@ describe('preparerConsommations', () => {
                 typeDonnees: 10,
                 source: 'ADEME',
                 cartofobSource:
-                    '{"nom":"Cartofob","date":"2026-03-27","num_site":1,"num_activite":1,"annee":2023,"produit_consomme":"1A-PF","reg_origine":75}',
+                    '{"nom":"Cartofob","date":"2026-03-27","num_site":1,"num_activite":1,"annee":2023,"produit_consomme":"1A-PF","reg_origine":75,"type_donnees":10}',
             },
         ])
     })
@@ -69,6 +69,9 @@ describe('preparerConsommations', () => {
 
         expect(prepare.aCreer).toHaveLength(3)
         expect(prepare.reelles).toBe(1)
+        expect(new Set(prepare.aCreer.map((c) => c.cartofobSource)).size).toBe(
+            3
+        )
     })
 
     it('pads a region code and leaves the region empty when INSEE does not know it', () => {

@@ -123,7 +123,7 @@ export function preparerConsommations(
             sansInstallation++
         }
 
-        const { regOrigine } = consommation
+        const { regOrigine, typeDonnees } = consommation
 
         aCreer.push({
             annee: consommation.annee,
@@ -135,7 +135,7 @@ export function preparerConsommations(
                       ) ?? null),
             ressourceId: ressourceLue,
             quantiteKtb: quantiteLue,
-            typeDonnees: consommation.typeDonnees,
+            typeDonnees,
             source: consommation.source,
             cartofobSource: formatSourceInstallation({
                 nom: SOURCE_NOM,
@@ -146,6 +146,10 @@ export function preparerConsommations(
                     annee: consommation.annee,
                     produit_consomme: consommation.produitConsomme,
                     ...(regOrigine === null ? {} : { reg_origine: regOrigine }),
+                    // A same line may come as a plan (9) and as real (10).
+                    ...(typeDonnees === null
+                        ? {}
+                        : { type_donnees: typeDonnees }),
                 },
             }),
         })
