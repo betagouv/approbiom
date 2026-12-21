@@ -1,0 +1,225 @@
+.concurrence-table__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.concurrence-table__title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 2rem;
+}
+
+.concurrence-table__subtitle {
+    margin: 0;
+    color: var(--text-mention-grey);
+    font-size: 0.875rem;
+}
+
+/* DSFR's bordered variant leaves the table's top and left edges open. */
+.concurrence-table .fr-table__content table {
+    border-top: 1px solid var(--border-contrast-grey);
+    border-left: 1px solid var(--border-contrast-grey);
+}
+
+/* Type scale: table title 1.25rem > column headers 1.125rem > plan header
+   rows 1rem > ressource rows at the cells' 0.875rem. */
+.concurrence-table .fr-table__content thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    vertical-align: top;
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+}
+
+/* WCAG 2.4.11: the stuck header must not cover the focused toggle, nor the
+   plan a pin scrolls to. The height is measured by the component; 4.5rem
+   until then. */
+.concurrence-table .concurrence-table__toggle,
+.concurrence-table .fr-table__content tbody input[type='radio'],
+.concurrence-table .fr-table__content tbody tr.concurrence-table__plan {
+    scroll-margin-top: calc(
+        var(--concurrence-table-header-height, 4.5rem) + 0.5rem
+    );
+}
+
+.concurrence-table
+    .fr-table__content
+    thead
+    th.concurrence-table__tonnage-header {
+    white-space: nowrap;
+}
+
+.concurrence-table .fr-table__content tbody tr.concurrence-table__plan > th {
+    background-color: var(--background-alt-grey);
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
+.concurrence-table .fr-table__content tbody tr.concurrence-table__plan > td {
+    background-color: var(--background-alt-grey);
+    vertical-align: middle;
+}
+
+/* A click anywhere in a plan's rows selects it. */
+.concurrence-table .fr-table__content tbody tr {
+    cursor: pointer;
+}
+
+.concurrence-table__plan-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.concurrence-table__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.concurrence-table__chevron {
+    flex-shrink: 0;
+    color: var(--text-action-high-blue-france);
+    transition: transform 0.2s;
+}
+
+.concurrence-table__toggle[aria-expanded='false'] .concurrence-table__chevron {
+    transform: rotate(-90deg);
+}
+
+.concurrence-table__plan-header .fr-tag {
+    margin: 0;
+}
+
+/* Pushed to the row's end. */
+.concurrence-table__plan-tonnage {
+    margin-left: auto;
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.concurrence-table__departement {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--text-mention-grey);
+    font-weight: 400;
+}
+
+/* `[hidden]` is only user-agent weight: any `display: table-row` would outrank it. */
+.concurrence-table .fr-table__content tbody tr.concurrence-table__row[hidden] {
+    display: none;
+}
+
+.concurrence-table .fr-table__content tbody tr.concurrence-table__row > * {
+    vertical-align: top;
+}
+
+/* DSFR greys and bolds every row header; only the plan rows keep that look. */
+.concurrence-table .fr-table__content tbody tr.concurrence-table__row > th {
+    background-color: var(--background-default-grey);
+    font-weight: 400;
+}
+
+.concurrence-table__ressource {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.concurrence-table__line {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.concurrence-table__line + .concurrence-table__line {
+    margin-top: 0.5rem;
+}
+
+.concurrence-table__mention {
+    color: var(--text-mention-grey);
+}
+
+/* Containing block of the cells' `fr-sr-only` texts, which are absolutely
+   positioned: anchored on `.fr-table`, outside the scrolling box, they escaped
+   its clipping and stretched the whole page to the table's full height. */
+.concurrence-table__scroller {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .concurrence-table__scroller {
+        scroll-behavior: smooth;
+    }
+}
+
+.concurrence-table__scroller:focus-visible {
+    outline: 2px solid var(--border-active-blue-france);
+    outline-offset: -2px;
+}
+
+/* Same blue as the shared DataTable's selected rows. After the grey of the
+   plan and ressource rows, to outrank it at equal specificity. */
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--selected
+    > tr
+    > :is(th, td) {
+    background-color: var(--background-contrast-blue-france);
+}
+
+/* As the shared DataTable's highlighted rows: a lighter blue than the
+   selection's, and a bar, for the blue alone barely shows (RGAA 3.1). */
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--highlighted
+    > tr
+    > :is(th, td) {
+    background-color: var(--background-alt-blue-france);
+}
+
+.concurrence-table
+    .fr-table__content
+    tbody.concurrence-table__plan-group--highlighted
+    > tr
+    > :first-child {
+    box-shadow: inset 4px 0 0 var(--border-action-high-blue-france);
+}
+
+@media (forced-colors: active) {
+    .concurrence-table
+        .fr-table__content
+        tbody.concurrence-table__plan-group--highlighted
+        > tr
+        > :first-child {
+        border-left: 4px solid Highlight;
+    }
+}
+
+/* The corner cell sticks both ways: above the other headers, which slide
+   under it when the table scrolls sideways. */
+.concurrence-table .fr-table__content thead th.fr-cell--fixed {
+    z-index: 3;
+}
+
+/* Without DSFR's script, `--row-height` is never measured: its selected-row
+   outline would only draw a 2px strip. The blue background marks the row. */
+.concurrence-table .fr-table__content tbody tr[aria-selected='true']::after {
+    content: none;
+}

@@ -1,0 +1,105 @@
+.concurrence {
+    display: flex;
+    flex-direction: column;
+
+    height: 100vh;
+}
+
+.concurrence__title {
+    margin: 0;
+    padding: 0.5rem 0.75rem 0;
+}
+
+.concurrence__filters {
+    display: flex;
+
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+
+    border-bottom: 1px solid var(--border-default-grey);
+}
+
+.concurrence__filter {
+    flex: 0 1 17rem;
+    min-width: 0;
+}
+
+.concurrence__filter .fr-select-group {
+    margin-bottom: 0;
+}
+
+.concurrence__results {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(35rem, 62%) 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+}
+
+.concurrence__table {
+    padding: 0.5rem;
+    min-width: 0;
+    border-right: 1px solid var(--border-default-grey);
+}
+
+.concurrence__table .fr-table {
+    display: flex;
+    flex-direction: column;
+
+    height: 100%;
+    margin: 0;
+}
+
+.concurrence__table .fr-table__wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+
+    min-height: 0;
+    margin: 0;
+}
+
+.concurrence__table .fr-table__container {
+    flex: 1;
+    margin: 0;
+    padding-top: 0;
+}
+
+.concurrence__map {
+    min-width: 0;
+}
+
+.concurrence__map-notice {
+    background-color: var(--background-default-grey);
+}
+
+/* RGAA 10.11 (reflow): below 48em, two columns would overflow sideways, so
+   the table and the map stack and the page scrolls instead. */
+@media (max-width: 47.99em) {
+    .concurrence {
+        height: auto;
+    }
+
+    .concurrence__filters {
+        flex-wrap: wrap;
+    }
+
+    .concurrence__filter {
+        flex: 1 1 12rem;
+    }
+
+    .concurrence__results {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 24rem;
+    }
+
+    .concurrence__table {
+        border-right: 0;
+        border-bottom: 1px solid var(--border-default-grey);
+    }
+
+    .concurrence__table .fr-table {
+        height: auto;
+    }
+}
