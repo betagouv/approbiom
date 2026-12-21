@@ -12,6 +12,12 @@ const resultat = (champs: Partial<ImportPrepare>): ImportPrepare => ({
     ecartees: 15,
     sansCommune: 24,
     doublons: { activites: 95, installations: 102 },
+    consommations: {
+        aCreer: [],
+        reelles: 0,
+        sansInstallation: 0,
+        sansRegion: 0,
+    },
     erreurs: [],
     ...champs,
 })

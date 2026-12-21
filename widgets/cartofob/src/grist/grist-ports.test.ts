@@ -54,7 +54,7 @@ describe('createGristCartofobPorts', () => {
         })
     })
 
-    it('prefers the commune to the commune déléguée of the same code', async () => {
+    it('reads the communes, preferring the commune to the commune déléguée, and the regions and resources', async () => {
         mockGrist({
             INSEE_Commune: {
                 id: [1, 2],
@@ -70,7 +70,11 @@ describe('createGristCartofobPorts', () => {
                 Correspondance_type_installation_Approbiom: [],
             },
             INSEE_Departement: { id: [1], LIBELLE: ['Maine-et-Loire'] },
-            INSEE_Region: { id: [1], LIBELLE: ['Pays de la Loire'] },
+            INSEE_Region: {
+                id: [1],
+                REG: ['52'],
+                LIBELLE: ['Pays de la Loire'],
+            },
             Installation: {
                 id: [5],
                 Nom: ['Chaufferie'],
@@ -78,6 +82,11 @@ describe('createGristCartofobPorts', () => {
                 Proprietaire: [null],
                 Commune: [1],
             },
+            Cartofob_Produit_x_Ressource: {
+                Cartofob_produit_consomme: ['1A-PF'],
+                Code_ressource_Approbiom: ['1A-PFA'],
+            },
+            Meta_Ressource: { id: [3], Code_ressource_Approbiom: ['1A-PFA'] },
         })
 
         const referentiels =
@@ -95,8 +104,12 @@ describe('createGristCartofobPorts', () => {
         })
         expect(referentiels.textesGeographiques).toEqual([
             'Maine-et-Loire',
+            '52',
             'Pays de la Loire',
         ])
+        expect(referentiels.regionsParCode).toEqual(new Map([['52', 1]]))
+        expect(referentiels.produits).toEqual(new Map([['1A-PF', '1A-PFA']]))
+        expect(referentiels.ressourcesParCode).toEqual(new Map([['1A-PFA', 3]]))
     })
 
     it('adds the installations and writes the report in one Grist action', async () => {

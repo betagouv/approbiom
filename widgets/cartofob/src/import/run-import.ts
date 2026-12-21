@@ -5,7 +5,8 @@ import type {
     VersionImport,
 } from '../ports'
 import { compteRendu } from '../regles/compte-rendu'
-import { DATE_DONNEES, preparerImport } from '../regles/preparer-import'
+import { preparerImport } from '../regles/preparer-import'
+import { DATE_DONNEES } from '../regles/source'
 import {
     estFichierAttendu,
     lireExport,

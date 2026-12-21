@@ -5,7 +5,7 @@ import DataTable from '@shared/react/ui/components/DataTable'
 import Modal from '@shared/react/ui/components/Modal'
 import { lancerImport, type Outil } from '../import/run-import'
 import { dateFr, nombre } from '../regles/format'
-import { DATE_DONNEES } from '../regles/preparer-import'
+import { DATE_DONNEES } from '../regles/source'
 import type { CartofobPorts } from '../ports'
 import type { ErreurBloquante } from '../regles/types'
 

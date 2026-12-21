@@ -22,6 +22,8 @@ export const TABLE_CARTOFOB = {
     outilImport: 'Cartofob_outil_import',
     correspondance: 'Cartofob_Correspondance',
     activites: 'Cartofob_Activite_x_Usage_Type',
+    produits: 'Cartofob_Produit_x_Ressource',
+    consommations: 'Consommation_Cartofob',
 } as const
 
 const COLUMNS_OUTIL_IMPORT = [
@@ -84,7 +86,7 @@ function communesParCode(
     return communes
 }
 
-function indexParLibelle(rows: readonly GristRow[], colonne: string) {
+function indexPar(rows: readonly GristRow[], colonne: string) {
     return new Map(
         rows
             .filter((row) => asString(row[colonne]) !== '')
@@ -110,6 +112,8 @@ async function chargerReferentiels(): Promise<Referentiels> {
         departements,
         regions,
         installations,
+        produits,
+        ressources,
     ] = await Promise.all([
         fetchRows('INSEE_Commune', ['id', 'COM', 'TYPECOM', 'LIBELLE']),
         fetchRows('Usage', ['id', 'Libelle']),
@@ -128,6 +132,11 @@ async function chargerReferentiels(): Promise<Referentiels> {
             'Proprietaire',
             'Commune',
         ]),
+        fetchRows(TABLE_CARTOFOB.produits, [
+            'Cartofob_produit_consomme',
+            'Code_ressource_Approbiom',
+        ]),
+        fetchRows(TABLE.metaRessource, ['id', 'Code_ressource_Approbiom']),
     ])
 
     const parCode = communesParCode(communes)
@@ -146,8 +155,8 @@ async function chargerReferentiels(): Promise<Referentiels> {
 
     return {
         communes: parCode,
-        usagesParLibelle: indexParLibelle(usages, 'Libelle'),
-        typesParLibelle: indexParLibelle(types, 'Type_installation'),
+        usagesParLibelle: indexPar(usages, 'Libelle'),
+        typesParLibelle: indexPar(types, 'Type_installation'),
         activites: new Map(
             activites.map((row): [number, CorrespondanceActivite] => [
                 asNumber(row.activite_ppale) ?? -1,
@@ -169,6 +178,14 @@ async function chargerReferentiels(): Promise<Referentiels> {
             proprietaire: asString(row.Proprietaire),
             commune: parId.get(asNumber(row.Commune) ?? 0) ?? null,
         })),
+        regionsParCode: indexPar(regions, 'REG'),
+        produits: new Map(
+            produits.map((row) => [
+                asString(row.Cartofob_produit_consomme),
+                asString(row.Code_ressource_Approbiom),
+            ])
+        ),
+        ressourcesParCode: indexPar(ressources, 'Code_ressource_Approbiom'),
     }
 }
 

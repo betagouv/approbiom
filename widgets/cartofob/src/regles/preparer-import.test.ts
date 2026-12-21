@@ -29,6 +29,9 @@ function referentiels(
         ]),
         textesGeographiques: [],
         installations,
+        regionsParCode: new Map(),
+        produits: new Map(),
+        ressourcesParCode: new Map(),
     }
 }
 
@@ -221,5 +224,46 @@ describe('preparerImport', () => {
             '5 – Résidence Les Tilleuls',
         ])
         expect(resultat.doublons).toEqual({ activites: 2, installations: 1 })
+    })
+
+    it('prepares the consumptions too, and blocks on their errors', () => {
+        const consommation = {
+            numSite: 1,
+            numActivite: 1,
+            annee: 2023,
+            produitConsomme: '1A-PF',
+            regOrigine: 75,
+            quantite: 2,
+            uniteConso: 'kTB',
+            typeDonnees: 10,
+            source: 'ADEME',
+        }
+        const resultat = preparerImport(
+            {
+                sites: [site(), site({ numSite: 2, nomSite: '' })],
+                activites: [
+                    activite(),
+                    activite({ numSite: 2, nomActivite: '' }),
+                ],
+                consommations: [
+                    consommation,
+                    { ...consommation, numSite: 2 },
+                    { ...consommation, uniteConso: 'GWh' },
+                ],
+            },
+            {
+                ...referentiels(),
+                produits: new Map([['1A-PF', '1A-PFA']]),
+                ressourcesParCode: new Map([['1A-PFA', 10]]),
+            }
+        )
+
+        expect(resultat.consommations).toMatchObject({
+            reelles: 2,
+            sansInstallation: 1,
+        })
+        expect(resultat.erreurs.map(({ erreur }) => erreur)).toEqual([
+            'Unité inconnue',
+        ])
     })
 })

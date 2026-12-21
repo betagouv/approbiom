@@ -71,6 +71,11 @@ export type Referentiels = {
     // Every text of INSEE_Departement and INSEE_Region: their words are never distinctive.
     textesGeographiques: readonly string[]
     installations: readonly InstallationExistante[]
+    // By REG code, such as « 44 ».
+    regionsParCode: ReadonlyMap<string, number>
+    // Cartofob_Produit_x_Ressource: PRODUIT_CONSOMME → Code_ressource_Approbiom.
+    produits: ReadonlyMap<string, string>
+    ressourcesParCode: ReadonlyMap<string, number>
 }
 
 export type InstallationACreer = {
@@ -89,4 +94,14 @@ export type InstallationACreer = {
     capaciteProductionKtb: number | null
     source: string
     doublons: string
+}
+
+export type ConsommationACreer = {
+    annee: number
+    regionId: number | null
+    ressourceId: number
+    quantiteKtb: number | null
+    typeDonnees: number | null
+    source: string
+    cartofobSource: string
 }

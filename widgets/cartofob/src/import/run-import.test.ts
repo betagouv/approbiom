@@ -20,6 +20,9 @@ const REFERENTIELS: Referentiels = {
     activites: new Map([[14, { usageDetaille: 'chaleur urbaine', type: '' }]]),
     textesGeographiques: [],
     installations: [],
+    regionsParCode: new Map(),
+    produits: new Map(),
+    ressourcesParCode: new Map(),
 }
 
 const EXPORT: ExportCartofob = {

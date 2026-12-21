@@ -1,6 +1,12 @@
 import { formatSourceInstallation } from '@shared/core/domain/value-objects/source-installation'
 import { creerChercheurDeDoublons, formatDoublons } from './doublons'
+import {
+    cleActivite,
+    preparerConsommations,
+    type ConsommationsPreparees,
+} from './preparer-consommations'
 import { FICHIER_ACTIVITES } from './read-export'
+import { DATE_DONNEES, SOURCE_NOM } from './source'
 import type {
     ActiviteCartofob,
     ErreurBloquante,
@@ -10,11 +16,6 @@ import type {
     SiteCartofob,
 } from './types'
 
-export const SOURCE_NOM = 'Cartofob'
-
-// Fixed: the date of the Cartofob export the v1 rules were written for.
-export const DATE_DONNEES = '2026-03-27'
-
 const TABLE_ACTIVITES = 'Cartofob_Activite_x_Usage_Type'
 
 export type ImportPrepare = {
@@ -23,6 +24,7 @@ export type ImportPrepare = {
     ecartees: number
     sansCommune: number
     doublons: { activites: number; installations: number }
+    consommations: Omit<ConsommationsPreparees, 'erreurs'>
     erreurs: readonly ErreurBloquante[]
 }
 
@@ -140,11 +142,11 @@ function correspondance(
 }
 
 /**
- * Turns every Cartofob activity into an installation to create, without writing anything.
- * Any blocking error means nothing must be written.
+ * Turns every Cartofob activity into an installation to create, and every consumption into
+ * a row to create, without writing anything. Any blocking error means nothing must be written.
  */
 export function preparerImport(
-    { sites, activites }: ExportCartofob,
+    { sites, activites, consommations }: ExportCartofob,
     referentiels: Referentiels
 ): ImportPrepare {
     const sitesParNumero = new Map<number, SiteCartofob>(
@@ -232,6 +234,17 @@ export function preparerImport(
         })
     }
 
+    const { erreurs: erreursConsommations, ...consommationsPreparees } =
+        preparerConsommations(
+            consommations,
+            new Set(
+                installations.map(({ numSite, numActivite }) =>
+                    cleActivite(numSite, numActivite)
+                )
+            ),
+            referentiels
+        )
+
     return {
         activitesLues: activites.length,
         installations,
@@ -242,6 +255,7 @@ export function preparerImport(
             activites: activitesEnDoublon,
             installations: installationsEnDoublon.size,
         },
-        erreurs,
+        consommations: consommationsPreparees,
+        erreurs: [...erreurs, ...erreursConsommations],
     }
 }
