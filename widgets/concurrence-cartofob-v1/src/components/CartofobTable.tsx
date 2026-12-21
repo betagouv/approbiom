@@ -116,10 +116,7 @@ export default function CartofobTable({
                                     <th id={columnIds.annee}>Année</th>
                                     <th id={columnIds.type}>Type de donnée</th>
                                     <th id={columnIds.source}>Source</th>
-                                    <th
-                                        id={columnIds.tonnage}
-                                        className="concurrence-table__tonnage-header"
-                                    >
+                                    <th id={columnIds.tonnage}>
                                         Tonnage (en tonne de matière brute)
                                     </th>
                                 </tr>

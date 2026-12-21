@@ -37,11 +37,14 @@ describe('createGristConsommationCartofobPort', () => {
             },
             INSEE_Region: { id: [5], REG: ['44'], LIBELLE: ['Grand Est'] },
             Meta_Ressource: { id: [8], Code_ressource_Approbiom: ['1A-PF'] },
+            Installation: { id: [12], Commune: [40] },
+            INSEE_Commune: { id: [40], COM: ['51038'] },
         })
 
         expect(await createGristConsommationCartofobPort().list()).toEqual([
             {
                 installationId: 12,
+                installationCommune: '51038',
                 annee: 2021,
                 region: { reg: '44', libelle: 'Grand Est' },
                 ressourceCode: '1A-PF',
@@ -51,6 +54,7 @@ describe('createGristConsommationCartofobPort', () => {
             },
             {
                 installationId: null,
+                installationCommune: null,
                 annee: 2023,
                 region: null,
                 ressourceCode: null,

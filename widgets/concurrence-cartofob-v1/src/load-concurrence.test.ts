@@ -7,6 +7,7 @@ import type { ConsommationCartofobLue } from './cartofob/consommation-port'
 
 const consommationLue: ConsommationCartofobLue = {
     installationId: 3,
+    installationCommune: null,
     annee: 2021,
     region: { reg: '75', libelle: 'Nouvelle-Aquitaine' },
     ressourceCode: '2B-CIB',
@@ -159,6 +160,19 @@ describe('loadConcurrence', () => {
                 source: 'ADEME',
             },
         ])
+    })
+
+    it('places a Cartofob installation without plan at its own commune', async () => {
+        const [consommation] = (
+            await loadConcurrence(
+                ports(
+                    [],
+                    [{ ...consommationLue, installationCommune: '51038' }]
+                )
+            )
+        ).consommationsCartofob
+
+        expect(consommation.installation.commune).toBe('51038')
     })
 
     it('leaves out a Cartofob consumption it cannot place or read', async () => {

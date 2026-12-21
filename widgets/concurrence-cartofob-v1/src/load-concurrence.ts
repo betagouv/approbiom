@@ -133,7 +133,9 @@ export async function loadConcurrence(
             )
                 return []
 
-            const commune = installation.commune || null
+            const commune =
+                consommation.installationCommune ??
+                (installation.commune || null)
             return [
                 {
                     installation: {
