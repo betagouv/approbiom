@@ -20,9 +20,9 @@ const REFERENTIELS: Referentiels = {
     activites: new Map([[14, { usageDetaille: 'chaleur urbaine', type: '' }]]),
     textesGeographiques: [],
     installations: [],
-    regionsParCode: new Map(),
-    produits: new Map(),
-    ressourcesParCode: new Map(),
+    regionsParCode: new Map([['75', 1]]),
+    produits: new Map([['1A-PF', '1A-PFA']]),
+    ressourcesParCode: new Map([['1A-PFA', 10]]),
 }
 
 const EXPORT: ExportCartofob = {
@@ -40,7 +40,19 @@ const EXPORT: ExportCartofob = {
             uniteProduction: 'MW',
         },
     ],
-    consommations: [],
+    consommations: [
+        {
+            numSite: 1,
+            numActivite: 1,
+            annee: 2023,
+            produitConsomme: '1A-PF',
+            regOrigine: 75,
+            quantite: 2,
+            uniteConso: 'kTB',
+            typeDonnees: 10,
+            source: 'ADEME',
+        },
+    ],
 }
 
 function fakePorts(version: VersionImport | null = VERSION) {
@@ -87,7 +99,7 @@ describe('chargerOutil', () => {
 })
 
 describe('lancerImport', () => {
-    it('creates the installations and writes the report in one go', async () => {
+    it('creates the installations and their consumptions, and writes the report in one go', async () => {
         const { ports, enregistrer } = fakePorts()
 
         await expect(
@@ -100,6 +112,9 @@ describe('lancerImport', () => {
             versionId: 1,
             installations: [
                 expect.objectContaining({ nom: 'EHPAD – Chaufferie' }),
+            ],
+            consommations: [
+                expect.objectContaining({ annee: 2023, ressourceId: 10 }),
             ],
             faitLe: MAINTENANT(),
             compteRendu: expect.stringContaining(

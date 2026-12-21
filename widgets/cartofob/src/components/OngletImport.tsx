@@ -296,7 +296,8 @@ export default function OngletImport({
                 <p>
                     Les activités de l’export Cartofob du {dateFr(DATE_DONNEES)}{' '}
                     vont être ajoutées comme nouvelles installations dans la
-                    table Installation. Les données déjà présentes dans
+                    table Installation, et leurs consommations dans la table
+                    Consommation_Cartofob. Les données déjà présentes dans
                     Approbiom ne seront ni modifiées ni supprimées.
                 </p>
             </Modal>

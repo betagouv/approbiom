@@ -205,37 +205,34 @@ async function tablesDeRegles(): Promise<readonly TableAffichee[]> {
     ])
 
     return Promise.all(
-        [TABLE_CARTOFOB.correspondance, TABLE_CARTOFOB.activites].map(
-            async (tableId): Promise<TableAffichee> => {
-                const ref = tables.find(
-                    (table) => table.tableId === tableId
-                )?.id
+        [
+            TABLE_CARTOFOB.correspondance,
+            TABLE_CARTOFOB.activites,
+            TABLE_CARTOFOB.produits,
+        ].map(async (tableId): Promise<TableAffichee> => {
+            const ref = tables.find((table) => table.tableId === tableId)?.id
 
-                return {
-                    id: tableId,
-                    colonnes: colonnes
-                        .filter(
-                            (colonne) =>
-                                colonne.parentId === ref &&
-                                !COLONNES_TECHNIQUES.test(
-                                    asString(colonne.colId)
-                                )
-                        )
-                        .toSorted(
-                            (a, b) =>
-                                (asNumber(a.parentPos) ?? 0) -
-                                (asNumber(b.parentPos) ?? 0)
-                        )
-                        .map((colonne) => ({
-                            id: asString(colonne.colId),
-                            libelle:
-                                asString(colonne.label) ||
-                                asString(colonne.colId),
-                        })),
-                    lignes: await fetchRows(tableId),
-                }
+            return {
+                id: tableId,
+                colonnes: colonnes
+                    .filter(
+                        (colonne) =>
+                            colonne.parentId === ref &&
+                            !COLONNES_TECHNIQUES.test(asString(colonne.colId))
+                    )
+                    .toSorted(
+                        (a, b) =>
+                            (asNumber(a.parentPos) ?? 0) -
+                            (asNumber(b.parentPos) ?? 0)
+                    )
+                    .map((colonne) => ({
+                        id: asString(colonne.colId),
+                        libelle:
+                            asString(colonne.label) || asString(colonne.colId),
+                    })),
+                lignes: await fetchRows(tableId),
             }
-        )
+        })
     )
 }
 
@@ -272,6 +269,7 @@ export function createGristCartofobPorts(): CartofobPorts {
             async enregistrer({
                 versionId,
                 installations,
+                consommations,
                 faitLe,
                 compteRendu,
             }) {
@@ -280,6 +278,9 @@ export function createGristCartofobPorts(): CartofobPorts {
                 const colonne = <T>(
                     valeur: (installation: (typeof installations)[number]) => T
                 ) => installations.map(valeur)
+                const colonneConso = <T>(
+                    valeur: (consommation: (typeof consommations)[number]) => T
+                ) => consommations.map(valeur)
 
                 await grist.docApi.applyUserActions([
                     [
@@ -304,6 +305,31 @@ export function createGristCartofobPorts(): CartofobPorts {
                             Source: colonne(({ source }) => source),
                             Cartofob_Doublon: colonne(
                                 ({ doublons }) => doublons
+                            ),
+                        },
+                    ],
+                    // After the installations: their Installation formula finds them by Source.
+                    [
+                        'BulkAddRecord',
+                        TABLE_CARTOFOB.consommations,
+                        consommations.map(() => null),
+                        {
+                            Annee: colonneConso(({ annee }) => annee),
+                            Region_de_provenance: colonneConso(
+                                ({ regionId }) => regionId ?? 0
+                            ),
+                            Ressource: colonneConso(
+                                ({ ressourceId }) => ressourceId
+                            ),
+                            Quantite_kTB_: colonneConso(
+                                ({ quantiteKtb }) => quantiteKtb
+                            ),
+                            Cartofob_Type_Donnee: colonneConso(
+                                ({ typeDonnees }) => typeDonnees
+                            ),
+                            Source: colonneConso(({ source }) => source),
+                            Cartofob_Source: colonneConso(
+                                ({ cartofobSource }) => cartofobSource
                             ),
                         },
                     ],

@@ -4,6 +4,7 @@ import type { TableAffichee, VersionImport } from '../ports'
 const TITRES: Record<string, string> = {
     Cartofob_Correspondance: 'Correspondance des données',
     Cartofob_Activite_x_Usage_Type: 'Correspondance des référentiels',
+    Cartofob_Produit_x_Ressource: 'Correspondance des ressources',
 }
 
 function cellule(valeur: unknown): string {

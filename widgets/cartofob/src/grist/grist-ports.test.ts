@@ -112,7 +112,7 @@ describe('createGristCartofobPorts', () => {
         expect(referentiels.ressourcesParCode).toEqual(new Map([['1A-PFA', 3]]))
     })
 
-    it('adds the installations and writes the report in one Grist action', async () => {
+    it('adds the installations, then their consumptions, and writes the report in one Grist action', async () => {
         const { applyUserActions } = mockGrist()
 
         await createGristCartofobPorts().import.enregistrer({
@@ -138,6 +138,17 @@ describe('createGristCartofobPorts', () => {
                     doublons: '',
                 },
             ],
+            consommations: [
+                {
+                    annee: 2023,
+                    regionId: null,
+                    ressourceId: 10,
+                    quantiteKtb: 0.6,
+                    typeDonnees: 10,
+                    source: 'ADEME',
+                    cartofobSource: '{"nom":"Cartofob","annee":2023}',
+                },
+            ],
         })
 
         expect(applyUserActions).toHaveBeenCalledExactlyOnceWith([
@@ -154,6 +165,20 @@ describe('createGristCartofobPorts', () => {
                     Capacite_de_production_kTB: [null],
                     Source: ['{"nom":"Cartofob"}'],
                     Cartofob_Doublon: [''],
+                },
+            ],
+            [
+                'BulkAddRecord',
+                'Consommation_Cartofob',
+                [null],
+                {
+                    Annee: [2023],
+                    Region_de_provenance: [0],
+                    Ressource: [10],
+                    Quantite_kTB_: [0.6],
+                    Cartofob_Type_Donnee: [10],
+                    Source: ['ADEME'],
+                    Cartofob_Source: ['{"nom":"Cartofob","annee":2023}'],
                 },
             ],
             [

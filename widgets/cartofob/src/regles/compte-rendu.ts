@@ -30,8 +30,14 @@ export function compteRendu({
     dateDonnees: string
     resultat: ImportPrepare
 }): string {
-    const { activitesLues, installations, ecartees, sansCommune, doublons } =
-        resultat
+    const {
+        activitesLues,
+        installations,
+        ecartees,
+        sansCommune,
+        doublons,
+        consommations,
+    } = resultat
 
     return [
         `Compte-rendu import Cartofob ${version}`,
@@ -41,5 +47,8 @@ export function compteRendu({
         `- ${nombre(ecartees)} activités non importées : ni NOM_SITE ni NOM_ACTIVITE.`,
         `- ${sansCommune > 0 ? '⚠ ' : ''}${nombre(sansCommune)} installations créées sans commune : code INSEE introuvable.`,
         `- ${nombre(doublons.activites)} activités ressemblent à ${nombre(doublons.installations)} installations déjà présentes : voir la colonne « Cartofob Doublon ».`,
+        `- ${nombre(consommations.aCreer.length)} consommations créées dans Consommation_Cartofob, dont ${nombre(consommations.reelles)} de type 10 (CONSOMMATION REELLE).`,
+        `- ${nombre(consommations.sansInstallation)} consommations sans installation : activité non importée.`,
+        `- ${nombre(consommations.sansRegion)} consommations sans région de provenance : code 99 (FRANCE), 100 (HORS FRANCE) ou inconnu de INSEE_Region.`,
     ].join('\n')
 }

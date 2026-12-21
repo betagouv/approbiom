@@ -1,4 +1,8 @@
-import type { InstallationACreer, Referentiels } from './regles/types'
+import type {
+    ConsommationACreer,
+    InstallationACreer,
+    Referentiels,
+} from './regles/types'
 
 /** A row of Cartofob_outil_import. */
 export type VersionImport = {
@@ -25,6 +29,7 @@ export type TableAffichee = {
 export type EnregistrementImport = {
     versionId: VersionImport['id']
     installations: readonly InstallationACreer[]
+    consommations: readonly ConsommationACreer[]
     faitLe: Date
     compteRendu: string
 }
@@ -42,11 +47,11 @@ export type CartofobPorts = {
         charger(): Promise<Referentiels>
     }
     regles: {
-        // Cartofob_Correspondance, then Cartofob_Activite_x_Usage_Type.
+        // Cartofob_Correspondance, then the tables of correspondence of the codes.
         tables(): Promise<readonly TableAffichee[]>
     }
     import: {
-        // All or nothing: the installations and the version's report, in one Grist action.
+        // All or nothing: the installations, their consumptions and the version's report, in one Grist action.
         enregistrer(enregistrement: EnregistrementImport): Promise<void>
     }
 }

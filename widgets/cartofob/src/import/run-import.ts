@@ -88,6 +88,7 @@ export async function lancerImport(
     await ports.import.enregistrer({
         versionId: version.id,
         installations: resultat.installations,
+        consommations: resultat.consommations.aCreer,
         faitLe,
         compteRendu: compteRendu({
             version: version.version,
