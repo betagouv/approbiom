@@ -9,6 +9,19 @@ La v1 remplit deux tables :
 - `Installation` : une activité Cartofob (`ind_activite`) devient une installation ;
 - `Consommation_Cartofob` : une ligne de `ind_conso_detail` devient une consommation, quel que soit son type de donnée. Seul le type 10 est une consommation réelle. La consommation est reliée à son installation par une formule Grist, qui compare sa colonne `Cartofob_Source` à la `Source` de l'installation.
 
+La formule de la colonne `Installation` de `Consommation_Cartofob` est dans le document, pas dans le repo. Elle relit le JSON de `Cartofob_Source`, garde les clés `nom`, `date`, `num_site` et `num_activite` dans cet ordre, les réécrit en JSON compact et cherche l'installation qui a exactement cette `Source` :
+
+```python
+import json
+if not $Cartofob_Source:
+  return None
+source = json.loads($Cartofob_Source)
+cle = {cle: source[cle] for cle in ("nom", "date", "num_site", "num_activite")}
+return Installation.lookupOne(Source=json.dumps(cle, separators=(",", ":"), ensure_ascii=False))
+```
+
+Changer le format de `Installation.Source` casse ce lien.
+
 Les règles sont décrites dans le document Grist :
 
 - `Cartofob_Correspondance` : comment chaque colonne Cartofob est exploitée ;

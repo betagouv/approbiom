@@ -1,5 +1,6 @@
 import { formatSourceInstallation } from '@shared/core/domain/value-objects/source-installation'
 import { DATE_DONNEES, SOURCE_NOM } from './source'
+import { lireNombre } from './format'
 import { FICHIER_CONSOMMATIONS } from './read-export'
 import type {
     ConsommationACreer,
@@ -31,12 +32,7 @@ const estErreur = (lue: unknown): lue is Erreur =>
 
 function quantite(consommation: ConsommationCartofob): number | null | Erreur {
     const brute = consommation.quantite
-    const valeur =
-        typeof brute === 'number'
-            ? brute
-            : brute === null
-              ? null
-              : Number(brute.replace(',', '.'))
+    const valeur = brute === null ? null : lireNombre(brute)
 
     if (valeur !== null && !Number.isFinite(valeur)) {
         return {

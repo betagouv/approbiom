@@ -180,10 +180,12 @@ async function chargerReferentiels(): Promise<Referentiels> {
         })),
         regionsParCode: indexPar(regions, 'REG'),
         produits: new Map(
-            produits.map((row) => [
-                asString(row.Cartofob_produit_consomme),
-                asString(row.Code_ressource_Approbiom),
-            ])
+            produits
+                .filter((row) => asString(row.Cartofob_produit_consomme) !== '')
+                .map((row) => [
+                    asString(row.Cartofob_produit_consomme),
+                    asString(row.Code_ressource_Approbiom),
+                ])
         ),
         ressourcesParCode: indexPar(ressources, 'Code_ressource_Approbiom'),
     }

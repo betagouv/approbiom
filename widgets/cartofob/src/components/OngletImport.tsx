@@ -75,7 +75,7 @@ function Bloque({
         <div ref={zone} tabIndex={-1}>
             <Alert
                 severity="error"
-                title="L’import a été bloqué : aucune installation n’a été créée"
+                title="L’import a été bloqué : rien n’a été écrit dans le document"
             >
                 {erreurs.length > 1
                     ? `${nombre(erreurs.length)} erreurs empêchent l’import.`

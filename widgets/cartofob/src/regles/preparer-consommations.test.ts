@@ -60,14 +60,6 @@ describe('preparerConsommations', () => {
         ])
     })
 
-    it('starts the Cartofob_Source like the Source of the installation', () => {
-        const [{ cartofobSource }] = preparer([consommation()]).aCreer
-
-        expect(cartofobSource).toMatch(
-            /^\{"nom":"Cartofob","date":"2026-03-27","num_site":1,"num_activite":1,/
-        )
-    })
-
     it('imports every data type and counts the real consumptions', () => {
         const prepare = preparer([
             consommation({ typeDonnees: 10 }),

@@ -5,6 +5,7 @@ import {
     preparerConsommations,
     type ConsommationsPreparees,
 } from './preparer-consommations'
+import { lireNombre } from './format'
 import { FICHIER_ACTIVITES } from './read-export'
 import { DATE_DONNEES, SOURCE_NOM } from './source'
 import type {
@@ -57,12 +58,7 @@ function capacite(
     activite: ActiviteCartofob
 ): Capacite | Omit<ErreurBloquante, 'numSite' | 'numActivite'> {
     const brute = activite.capaciteProd
-    const valeur =
-        typeof brute === 'number'
-            ? brute
-            : brute === null
-              ? 0
-              : Number(brute.replace(',', '.'))
+    const valeur = brute === null ? 0 : lireNombre(brute)
 
     if (!Number.isFinite(valeur)) {
         return {
