@@ -15,9 +15,23 @@ export type ActiviteCartofob = {
     uniteProduction: string
 }
 
+/** A row of ind_conso_detail: what an activity consumed one year, of one product from one region. */
+export type ConsommationCartofob = {
+    numSite: number
+    numActivite: number
+    annee: number
+    produitConsomme: string
+    regOrigine: number | null
+    quantite: string | number | null
+    uniteConso: string
+    typeDonnees: number | null
+    source: string
+}
+
 export type ExportCartofob = {
     sites: readonly SiteCartofob[]
     activites: readonly ActiviteCartofob[]
+    consommations: readonly ConsommationCartofob[]
 }
 
 export type ErreurBloquante = {

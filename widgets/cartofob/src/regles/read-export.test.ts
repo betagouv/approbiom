@@ -39,6 +39,23 @@ const ACTIVITES = xlsx('ind_activite.xlsx', [
     [1, 2, null, 'Commune', 12, 3, 'kTB'],
 ])
 
+const CONSOMMATIONS = xlsx('ind_conso_detail.xlsx', [
+    [
+        'NUM_SITE',
+        'NUM_ACTIVITE',
+        'ANNEE',
+        'PRODUIT_CONSOMME',
+        'REG_ORIGINE',
+        'Q_CONSOMME',
+        'UNITE_CONSO',
+        'DATE_CREATION_FICHE',
+        'TYPE_DONNEES',
+        'SOURCE',
+    ],
+    [1, 1, 2023, '1A-PF', 75, '0.6', 'kTB', null, 10, 'ADEME'],
+    [1, 1, 2023, 'NC', 99, 2, 'kTB', null, 9, 'MOFOB'],
+])
+
 describe('texte', () => {
     it('reads « NULL » and blanks as an empty cell', () => {
         expect([
@@ -60,6 +77,7 @@ describe('lireExport', () => {
             xlsx('PROD_EAB_sci.xlsx', [['A'], [1]]),
             SITES,
             ACTIVITES,
+            CONSOMMATIONS,
         ])
 
         expect(lu).toEqual({
@@ -98,10 +116,35 @@ describe('lireExport', () => {
                         uniteProduction: 'kTB',
                     },
                 ],
+                consommations: [
+                    {
+                        numSite: 1,
+                        numActivite: 1,
+                        annee: 2023,
+                        produitConsomme: '1A-PF',
+                        regOrigine: 75,
+                        quantite: '0.6',
+                        uniteConso: 'kTB',
+                        typeDonnees: 10,
+                        source: 'ADEME',
+                    },
+                    {
+                        numSite: 1,
+                        numActivite: 1,
+                        annee: 2023,
+                        produitConsomme: 'NC',
+                        regOrigine: 99,
+                        quantite: 2,
+                        uniteConso: 'kTB',
+                        typeDonnees: 9,
+                        source: 'MOFOB',
+                    },
+                ],
             },
             fichiersLus: [
                 { nom: 'ind_site.xlsx', lignes: 2 },
                 { nom: 'ind_activite.xlsx', lignes: 2 },
+                { nom: 'ind_conso_detail.xlsx', lignes: 2 },
             ],
             fichiersIgnores: ['PROD_EAB_sci.xlsx'],
         })
@@ -114,6 +157,7 @@ describe('lireExport', () => {
                 [1, 'EHPAD'],
             ]),
             ACTIVITES,
+            CONSOMMATIONS,
         ])
 
         expect(
@@ -134,6 +178,7 @@ describe('lireExport', () => {
         ).toEqual([
             ['Fichier en double', 'ind_site.xlsx'],
             ['Fichier manquant', 'ind_activite.xlsx'],
+            ['Fichier manquant', 'ind_conso_detail.xlsx'],
         ])
     })
 })

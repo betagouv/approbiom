@@ -57,7 +57,11 @@ const preparer = (
     activites: ActiviteCartofob[],
     sites: SiteCartofob[] = [site()],
     installations?: InstallationExistante[]
-) => preparerImport({ sites, activites }, referentiels(installations))
+) =>
+    preparerImport(
+        { sites, activites, consommations: [] },
+        referentiels(installations)
+    )
 
 describe('nomInstallation', () => {
     it('joins the site and activity names when they differ', () => {
@@ -176,7 +180,11 @@ describe('preparerImport', () => {
 
     it('blocks on a usage or type label missing from Approbiom', () => {
         const prepare = preparerImport(
-            { sites: [site()], activites: [activite({ activite: 3 })] },
+            {
+                sites: [site()],
+                activites: [activite({ activite: 3 })],
+                consommations: [],
+            },
             { ...referentiels(), typesParLibelle: new Map() }
         )
 

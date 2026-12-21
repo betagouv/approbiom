@@ -37,6 +37,7 @@ const EXPORT: ExportCartofob = {
             uniteProduction: 'MW',
         },
     ],
+    consommations: [],
 }
 
 function fakePorts(version: VersionImport | null = VERSION) {
