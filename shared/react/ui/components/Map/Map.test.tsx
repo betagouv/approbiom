@@ -25,6 +25,28 @@ describe('Map', () => {
         expect(screen.getAllByAltText('Marker')).toHaveLength(2)
     })
 
+    it('fits its tiles to its container when the page resizes it', () => {
+        let onResize: () => void = () => {}
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: () => void) {
+                    onResize = callback
+                }
+                observe() {}
+                disconnect() {}
+            }
+        )
+        const invalidateSize = vi.spyOn(L.Map.prototype, 'invalidateSize')
+        render(<Map center={[51.505, -0.09]} />)
+
+        onResize()
+
+        expect(invalidateSize).toHaveBeenCalled()
+        invalidateSize.mockRestore()
+        vi.unstubAllGlobals()
+    })
+
     // Leaflet guesses its image folder from the stylesheet, which breaks once
     // bundled; the guess looks plausible in dev, so only the asset URL tells.
     it('points a pin at the bundled icon rather than a guessed path', () => {

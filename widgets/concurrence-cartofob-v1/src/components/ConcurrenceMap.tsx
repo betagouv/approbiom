@@ -346,9 +346,13 @@ export default function ConcurrenceMap<Id>({
                       : undefined,
                 label: { titles: names, subtitle: commune },
                 onClick: () => onCommuneClick(codeCommune),
+                // Each selection only for its own pins: hovering a commune
+                // it has nothing at would clear its highlight.
                 onHighlightChange: (hovered) => {
-                    selection.hoverCommune(codeCommune, hovered)
-                    cartofobSelection.hoverCommune(codeCommune, hovered)
+                    if (plansOfCommune.length > 0)
+                        selection.hoverCommune(codeCommune, hovered)
+                    if (cartofobOfCommune.length > 0)
+                        cartofobSelection.hoverCommune(codeCommune, hovered)
                 },
             }
         },

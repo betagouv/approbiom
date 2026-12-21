@@ -430,7 +430,17 @@ export default function Map({
 
         fondTopo.addTo(mapRef.current)
 
+        // Leaflet measures its container once: a container resized by the
+        // page, not the window, leaves the new part without tiles.
+        const map = mapRef.current
+        const resizing =
+            typeof ResizeObserver === 'undefined'
+                ? undefined
+                : new ResizeObserver(() => map.invalidateSize())
+        resizing?.observe(container)
+
         return () => {
+            resizing?.disconnect()
             pinsRef.current.forEach(removePin)
             pinsRef.current = []
             mapRef.current?.remove()

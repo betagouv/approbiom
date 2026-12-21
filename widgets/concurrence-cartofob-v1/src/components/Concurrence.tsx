@@ -329,7 +329,8 @@ export default function Concurrence({
 
     const pickInstallation = useCallback(
         (installationId: number | undefined) => {
-            setZoomOnCartofob(true)
+            // Released, the map goes back to the plan selected, if any.
+            setZoomOnCartofob(installationId !== undefined)
             selectInstallation(installationId)
         },
         [selectInstallation]
@@ -340,6 +341,15 @@ export default function Concurrence({
         if (!checked) {
             setTab(TAB_PLANS)
             setZoomOnCartofob(false)
+            // A ressource only Cartofob has would filter the plans unseen.
+            const ressourcesDesPlans = new Set(
+                approvisionnementsByPlanAndRessource.map(
+                    (item) => item.ressource
+                )
+            )
+            setRessource(
+                ressource.filter((title) => ressourcesDesPlans.has(title))
+            )
         }
     }
 
@@ -491,7 +501,6 @@ export default function Concurrence({
                     <button
                         type="button"
                         className="fr-btn fr-btn--secondary fr-btn--sm fr-btn--icon-left fr-icon-fullscreen-line"
-                        aria-pressed={isMapExpanded}
                         onClick={() => setIsMapExpanded(!isMapExpanded)}
                     >
                         {isMapExpanded

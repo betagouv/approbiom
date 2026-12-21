@@ -902,8 +902,13 @@ describe('Concurrence with the Cartofob consumptions', () => {
         expect(cartofobTab()?.textContent).toBe('Consommations Cartofob (1)')
     })
 
-    it('hatches the régions of the installation selected in its own colour, besides the plan selected', () => {
+    it('hatches the régions of the installation selected in its own colour, the plan selected kept in pink', () => {
         const { container } = renderWithCartofob()
+        fireEvent.click(
+            screen.getByRole('radio', {
+                name: 'Sélectionner le plan RC Saint Junien (création)',
+            })
+        )
         showCartofob()
         fireEvent.click(cartofobTab() as HTMLElement)
 
@@ -915,9 +920,56 @@ describe('Concurrence with the Cartofob consumptions', () => {
 
         expect(selectedHatches(container)).toHaveLength(2)
         expect(hatches(container)).toHaveLength(0)
+        expect(
+            [...polygons(container)].some(
+                (path) => path.getAttribute('fill') === '#ce614a'
+            )
+        ).toBe(true)
         expect(screen.getByRole('status').textContent).toBe(
+            'Provenance(s) du plan RC Saint Junien (création) : Haute-Vienne (87) : 120 t, Allemagne : 80 t. Région(s) de provenance de U.V.B.B. : Nouvelle-Aquitaine.'
+        )
+    })
+
+    it('selects the installation of a pin it alone stands at, the plan selected kept', () => {
+        const { container } = renderWithCartofob()
+        fireEvent.click(
+            screen.getByRole('radio', {
+                name: 'Sélectionner le plan RC Saint Junien (création)',
+            })
+        )
+        showCartofob()
+
+        fireEvent.click(screen.getByRole('button', { name: /^Limoges/ }))
+
+        expect(selectedHatches(container)).toHaveLength(2)
+        expect(
+            screen.getByRole<HTMLInputElement>('radio', {
+                name: 'Sélectionner le plan RC Saint Junien (création)',
+            }).checked
+        ).toBe(true)
+        expect(screen.getByRole('status').textContent).toContain(
             'Région(s) de provenance de U.V.B.B. : Nouvelle-Aquitaine.'
         )
+    })
+
+    it('drops a ressource only Cartofob has when its consumptions are hidden', () => {
+        renderWithCartofob([
+            {
+                ...uvbb,
+                ressource: {
+                    code: '2B-CIB',
+                    title: 'Connexes de scierie',
+                    famille: '2 Coproduits 1ère transfo Bois',
+                },
+            },
+        ])
+        showCartofob()
+        fireEvent.click(screen.getByRole('button', { name: /Ressource/ }))
+        check('Connexes de scierie')
+
+        showCartofob()
+
+        expect(ressourceCells().tonnage).toContain('200')
     })
 
     it('goes back to the plans when the consumptions are hidden again', () => {
